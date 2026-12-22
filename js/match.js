@@ -46,6 +46,15 @@ function newMatch(c){
   if(c.sit=='down'){G.sc=[0,1];G.clock=260;G.half=1}if(c.sit=='up'){G.sc=[1,0];G.clock=280;G.half=1}
   kick(0,true);
 }
+// Keeps styles fair against each other: how much better (+) or worse (-) a style's shots go in, for each match size.
+// Only the difference between the two styles counts, so a match between equal styles is never affected.
+// Found by simulation. Check with: node tests/balance.js 720 0 mixed
+const EDGE={
+  11:{balanced:-0.154,possession:-0.125,press:-0.098,counter:0.246,direct:0.203,wing:-0.072},
+  9:{balanced:-0.081,possession:-0.053,press:-0.061,counter:0.156,direct:0.076,wing:-0.036},
+  7:{balanced:-0.05,possession:-0.063,press:-0.14,counter:0.208,direct:0.079,wing:-0.034},
+  5:{balanced:-0.059,possession:-0.114,press:-0.127,counter:0.209,direct:0.133,wing:-0.041}};
+const edge=t=>{const e=EDGE[G.c.size]||{};return((e[t?G.c.sb:G.c.sa]||0)-(e[t?G.c.sa:G.c.sb]||0))};
 const sty=t=>STYLES[t?G.c.sb:G.c.sa]||STYLES.balanced;
 const dirX=(t,x)=>t?G.L-x:x;
 function home(p,poss){
@@ -113,7 +122,7 @@ function step(dt){
     b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;if(b.z>0)b.vz-=9.8*dt;else{b.z=0;if(b.vz<-2)b.vz*=-.4;else b.vz=0;const f=Math.exp(-dt*(b.shot?.15:.5));b.vx*=f;b.vy*=f}
     if(b.x<0||b.x>L){const t=b.x>L?0:1,gk=P.find(p=>p.t!=t&&!p.i);
       if(b.last.t==t&&Math.abs(b.y-W/2)<G.GW/2&&b.z<2.44){if(b.shot)st.on[t]++;
-        if(R()<cl(.86-Math.abs(gk.y-b.y)*.17+(gk.sk-b.last.sk)*.03,.08,.92)){own(gk);gk.x=dirX(gk.t,1.5);G.safe=1.5;G.msg=`Saved by the ${tn(1-t)} goalkeeper!`}
+        if(R()<cl(.86-Math.abs(gk.y-b.y)*.17+(gk.sk-b.last.sk)*.03-edge(t),.08,.92)){own(gk);gk.x=dirX(gk.t,1.5);G.safe=1.5;G.msg=`Saved by the ${tn(1-t)} goalkeeper!`}
         else{G.sc[t]++;G.msg=`GOAL! ${tn(t)} number ${b.last.n} scores.`;b.vx*=.1;b.vy*=.1;G.wait=2.4;G.ko=1-t}return}
       if(b.last.t==t)restart(1-t,dirX(1-t,L*.05),W/2,'Goal kick');else restart(t,b.x,b.y<W/2?0:W,'Corner');return}
     if(b.y<0||b.y>W){restart(1-b.last.t,b.x,b.y,'Throw-in');return}
