@@ -1,0 +1,72 @@
+/* ---------- LESSONS: x runs 0-100 towards the goal we attack, y 0-100 from far to near touchline ---------- */
+const pl=s=>s.split(' ').map(p=>{const[n,x,y]=p.split(/[:,]/).map(Number);return[n,x,y]});
+const st=(say,ball,moves,sec=3)=>({say,ball,sec,moves:(moves||'').split(' ').filter(Boolean).map(m=>{const[p,x,y]=m.split(/[:,]/);return{p,x:+x,y:+y}})});
+const LESSONS=[
+{title:'Give and go',about:'Two players beat one defender. The first skill of team football.',you:pl('8:52,55 9:68,42'),them:pl('4:62,52 5:80,46 1:97,50'),ball:'A8',steps:[
+ st('8 dribbles straight at the defender. Make him choose: you or the pass.','A8','A8:58,55 B4:62,54'),
+ st('Pass to 9 and sprint at once. The pass is only half of the move.','A9','A8:66,62 A9:69,42 B4:63,48',2),
+ st('9 returns it first time into the space behind the defender.','A8','A8:79,58 B4:67,52 B5:82,52',2.2),
+ st('8 is through. Look up, then pass the ball low into the corner.',[100,46],'A8:86,56 B5:85,52 B1:96,52 A9:80,42',2)]},
+{title:'Overlap on the wing',about:'The full-back runs outside the winger to make two against one.',you:pl('2:45,88 7:66,84 9:80,48 10:66,56 11:78,20'),them:pl('3:74,82 4:84,56 5:84,42 6:68,64 2:80,24 1:97,50'),ball:'A7',steps:[
+ st('7 has the ball and faces the full-back. He stands still to freeze him.','A7','A2:52,92 B3:72,83',2.5),
+ st('7 dribbles inside and drags the full-back with him. 2 sprints outside.','A7','A7:70,72 B3:73,74 A2:70,94 B6:69,68'),
+ st('Pass into the path of 2, not to his feet.','A2','A2:86,93 A9:86,48 A11:86,34 B4:87,58 B5:87,44',2.3),
+ st('Attackers arrive at different spots: near post, far post, edge of the box.','A2','A2:92,86 A9:93,54 A11:92,38 A10:82,54 B4:92,60 B5:90,46 B1:97,54',2),
+ st('Low cut-back to the free player, who finishes first time.','A10','A10:86,54 B5:92,49',1.6),
+ st('Goal chance made by a run that never touched the ball inside.',[100,47],'B1:97,52',1.2)]},
+{title:'Third-man run',about:'A passes to B so that C can receive free. Central to positional play, the school of Cruyff and Guardiola.',you:pl('4:30,50 6:46,50 8:50,70 9:68,48 7:64,88 11:64,12'),them:pl('9:40,46 10:52,46 8:55,62 4:74,52 5:74,40 1:97,50'),ball:'A4',steps:[
+ st('4 wants to find 8, but the direct pass is blocked.','A4','A4:33,50 B9:38,48 B8:51,63',2.5),
+ st('So he plays up to 9, who comes short and pulls a defender out.','A9','A9:62,50 B4:66,51 A8:54,70',2.2),
+ st('8 starts running while the ball travels. That is the secret.','A9','A8:60,64 B8:56,62',1.4),
+ st('9 sets it back one touch. 8 receives facing the goal.','A8','A8:66,62 A9:64,46 B4:67,53',1.6),
+ st('Now 8 attacks the open space behind the defender who stepped out.','A8','A8:82,58 A7:84,82 A11:84,20 B5:82,48 B4:78,56',2.6)]},
+{title:'Play out from the back',about:'Beat a high press calmly by making the pitch wide and finding the spare player.',you:pl('1:4,50 5:16,28 4:16,72 3:30,8 2:30,92 6:28,50 8:46,64 10:48,36'),them:pl('9:24,50 11:26,24 7:26,76 10:38,50 8:46,60 6:48,38'),ball:'A1',steps:[
+ st('Centre-backs go wide, full-backs go high. The press must cover more grass.','A1','A5:12,24 A4:12,76 A3:34,6 A2:34,94',2.5),
+ st('Goalkeeper plays to 5. The nearest attacker jumps to press him.','A5','A5:13,24 B9:18,38 B11:20,22 B7:26,64 B10:32,46',2.2),
+ st('His run leaves space. 6 moves off the shadow of 9 to show for the ball.','A6','A6:25,38 B10:30,42 B11:18,20',1.9),
+ st('6 is under pressure, so one touch wide to the free full-back.','A3','A3:42,8 B10:27,40 B6:46,26',1.8),
+ st('The press is beaten. Drive forward and support him quickly.','A3','A3:60,12 A10:62,34 A8:60,58 B6:58,22',2.8)]},
+{title:'Switch the play',about:'Draw the opponent to one side, then attack the other.',you:pl('2:46,90 7:62,88 8:48,70 6:38,50 5:30,34 11:62,8 9:72,48'),them:pl('11:52,82 8:56,72 6:56,56 10:52,40 3:70,82 5:74,60 4:74,46 2:70,32 1:97,50'),ball:'A7',steps:[
+ st('Keep the ball on one side. Count how many defenders come across.','A8','A7:62,90 B2:71,38 B10:54,50 B11:54,80',2.2),
+ st('Do not force it. Go back to 6, who opens his body to see the far side.','A6','A6:38,54 B10:50,54 B6:52,60',1.9),
+ st('11 stays wide on the touchline with patience.','A6','A6:41,48 A11:66,6',1.3),
+ st('One long pass across the pitch. The ball runs faster than any defender.','A11','A11:72,8 B2:73,26 B4:77,42',2.4),
+ st('11 is one against one with space. Attack him at speed!','A11','A11:86,18 B2:82,22 A9:86,48 A7:86,72 B4:86,42 B5:85,56',2.6)]},
+{title:'Counter-press',about:'Win the ball back in the seconds after you lose it. Associated with Rangnick and Klopp.',you:pl('10:66,50 8:58,64 9:74,42 7:68,76 11:70,24 6:50,48'),them:pl('6:72,54 8:64,36 4:84,54 5:84,38 9:46,52 1:97,50'),ball:'A10',steps:[
+ st('10 tries to dribble and loses it. This is the moment.','B6','A10:69,52 B6:71,54',1.6),
+ st('No one runs back first. The nearest player attacks the ball, the others close the exits.','B6','A10:71,52 A8:67,60 A9:74,47 A7:72,64 A6:60,50 B6:72,55 B8:64,38',1.8),
+ st('Every short pass is covered, so he panics and the ball is won.','A8','A8:71,57 A10:72,52 A9:78,46',1.3),
+ st('The opponent was opening up to attack, so the goal is close and open.','A9','A9:85,46 A11:84,28 B4:84,52 B5:84,34',1.6),
+ st('Finish quickly. If you do not win it in about five seconds, drop back into shape.',[100,52],'A9:88,47 B1:96,49',1.2)]},
+{title:'Compact defending',about:'Move as one block and protect the middle. Arrigo Sacchi built great teams on this.',you:pl('1:4,50 3:22,24 5:20,42 4:20,58 2:22,76 11:36,22 6:34,42 8:34,58 7:36,78 10:46,44 9:48,56'),them:pl('6:56,50 11:44,8 7:44,92 9:28,50 10:42,50 5:70,36 3:60,14 2:60,86'),ball:'B6',steps:[
+ st('Two lines of four, close together. The middle is shut.','B6','',2),
+ st('Ball goes wide: the whole team slides across together.','B11','A3:26,12 A5:21,30 A4:21,46 A2:23,60 A11:38,13 A6:34,28 A8:34,44 A7:36,60 A10:46,30 A9:46,44',2.6),
+ st('3 presses. 5 covers behind him. The far side comes inside, not out.','B11','A3:38,10 A5:26,22 A11:43,14 A6:36,22',1.8),
+ st('He must pass back, so everyone steps up and wins ground.','B3','A3:36,16 A5:30,32 A4:30,46 A2:31,60 A11:52,15 A6:44,30 A8:44,44 A10:54,30 A9:54,42 A7:46,58 A1:10,50 B9:38,46',2.6)]},
+{title:'Defend deep and counter',about:'Invite pressure, win it, and reach goal in a few passes. Italian football made it an art.',you:pl('1:4,50 5:16,42 4:16,58 3:18,28 2:18,72 6:27,50 8:29,64 10:29,36 9:46,50 7:34,80 11:34,22'),them:pl('10:34,52 8:42,40 9:22,50 7:30,86 11:30,14 5:54,38 4:54,62 1:96,50'),ball:'B10',steps:[
+ st('The opponent has the ball, but there is no space near our goal.','B10','A6:29,50',2),
+ st('He forces a pass through the middle. 6 has read it and steps in front.','A6','A6:28,49 B9:21,50',1.4),
+ st('First pass forward, to feet. 7 and 11 are already sprinting.','A9','A9:50,50 A7:48,82 A11:48,18 B4:55,58 B5:55,42',1.8),
+ st('9 holds it, then releases 11 into the open side.','A11','A11:72,24 A7:70,78 A9:60,52 B5:68,34 B4:66,58',2.3),
+ st('Three against two. Drive at the defender until he commits.','A11','A11:84,32 A7:86,64 A9:78,50 B5:85,38 B4:80,54',2.2),
+ st('Square pass, easy finish. Eleven seconds of football.','A7','A7:91,60 B1:96,42',1.2)]}
+];
+const DRILLS={
+ dribble:{title:'Cone slalom',you:pl('10:22,50'),them:[],cones:[[32,50],[40,50],[48,50],[56,50],[64,50]],ball:'A10',steps:[st('Small touches. Touch the ball with every step.','A10','A10:32,60',1.3),st('Outside of the foot to cut the other way.','A10','A10:40,40',1.2),st('Eyes up between the cones.','A10','A10:48,60',1.2),st('Bend your knees and stay low.','A10','A10:56,40',1.2),st('Past the last cone, push it ahead and sprint.','A10','A10:86,50',1.8)]},
+ passing:{title:'Pass and follow triangle',you:pl('6:30,70 8:50,25 10:70,70'),them:[],cones:[[30,74],[50,20],[70,74]],ball:'A6',steps:[st('Inside of the foot, ankle locked, pass to 8.','A8','',1.3),st('Follow your pass. 8 opens his body and plays to 10.','A10','A6:46,30',1.3),st('Everybody moves after passing.','A6','A8:67,64 A6:49,28',1.4),st('Change direction and use the weaker foot.','A8','A10:46,34',1.4)]},
+ touch:{title:'First touch through the gate',you:pl('8:30,50 10:60,50'),them:pl('6:70,50'),cones:[[62,30],[68,30],[62,70],[68,70]],ball:'A8',steps:[st('Before the ball comes, look over both shoulders.','A8','A10:58,50',1.4),st('The pass arrives. The defender closes from behind.','A10','A10:56,50 B6:62,50',1.4),st('First touch goes away from him, through a gate.','A10','A10:66,72 B6:62,56',1.4),st('Second touch: accelerate.','A10','A10:84,74 B6:70,66',1.4)]},
+ shoot:{title:'Turn and finish',you:pl('9:70,50 8:55,60'),them:pl('1:97,50'),cones:[[76,42]],ball:'A8',steps:[st('Check away, then come to meet the ball.','A9','A9:68,52',1.5),st('Turn across your body in one movement.','A9','A9:78,46',1.4),st('Standing foot beside the ball, head over it, aim low for the corner.',[100,54],'A9:84,46 B1:96,49',1.1)]},
+ defend:{title:'One against one',you:pl('4:62,50'),them:pl('11:40,50'),cones:[[30,30],[30,70],[80,30],[80,70]],ball:'B11',steps:[st('Close the distance fast, then slow down before you arrive.','B11','A4:50,50 B11:43,50',1.6),st('Side-on and low. Show him to one side.','B11','A4:54,56 B11:50,60',1.6),st('Be patient. Watch the ball, not his feet.','B11','A4:61,62 B11:57,66',1.6),st('He takes a big touch: now step in and win it.','A4','A4:62,65 B11:60,68',1.1)]},
+ speed:{title:'Sprint with the ball',you:pl('7:15,40 11:15,60'),them:[],cones:[[15,34],[15,66],[45,34],[45,66],[80,34],[80,66]],ball:'A7',steps:[st('Start with short fast steps, leaning forward.','A7','A7:45,40 A11:45,60',1.9),st('Longer touches in open space, using the laces.','A7','A7:80,40 A11:80,60',1.9),st('Walk back. Full recovery makes the next sprint fast.','A7','A7:15,40 A11:15,60',4)]},
+ brain:{title:'Rondo, 4 against 1',you:pl('6:36,50 8:50,25 10:64,50 4:50,75'),them:pl('9:50,50'),cones:[[36,24],[64,24],[36,76],[64,76]],ball:'A6',steps:[st('Keep the ball away from the player in the middle.','A8','B9:44,40',1.2),st('Decide before it reaches you. Look first.','A10','B9:54,36',1.1),st('Always give two passing options.','A4','B9:58,56',1.1),st('One touch when you can, two when you must.','A6','B9:46,62',1.1)]}
+};
+const FOCUS={dribble:['Dribbling','Dribble through cones, then the same against a slow defender','Dribble races with stops, turns and fakes'],passing:['Passing','Pass and follow in a triangle, both feet','Wall passes: 20 right, 20 left, then two-touch'],touch:['First touch','First touch through a gate, away from pressure','Throw the ball up and control it with foot, thigh, then foot'],shoot:['Shooting','Turn and finish low into the corners','Pass-and-shoot from different angles, both feet'],defend:['Defending','One against one in a small channel','Shadow a partner without touching the ball'],speed:['Speed and agility','Short sprints with the ball, full rest between','Tag and reaction games over 5 to 10 metres'],brain:['Game understanding','Rondo, 4 against 1 or 3 against 1','Small game where you must scan before every touch']};
+const STAGES=[[6,'Fall in love with the ball','Play games and tag. Every child has a ball. No positions, no lectures.'],[9,'Master the ball','Hundreds of touches with both feet. Dribble a lot, copy tricks, try every position.'],[12,'Golden years for skill','Technique under light pressure, small games, simple decisions. Keep other sports too.'],[15,'Understand the game','Tactics and positions begin. Growth spurts can upset coordination, so lower the load when that happens.'],[18,'Prepare to perform','Position detail, strength taught by a qualified coach, match analysis and good sleep habits.'],[99,'Sharpen and maintain','Match-speed work, strength, recovery and tactical detail.']];
+
+/* ---------- CHECKING SCENES FROM AI ---------- */
+function clean(o){
+  const n=v=>cl(Number(v)||0,0,100),team=a=>{const s=new Set();return(Array.isArray(a)?a:[]).slice(0,11).map(p=>[Math.round(+p[0])||0,n(p[1]),n(p[2])]).filter(p=>p[0]>0&&p[0]<100&&!s.has(p[0])&&s.add(p[0]))};
+  const you=team(o.you),them=team(o.them),ids=new Set([...you.map(p=>'A'+p[0]),...them.map(p=>'B'+p[0])]),bl=b=>Array.isArray(b)&&b.length==2?[n(b[0]),n(b[1])]:ids.has(b)?b:undefined;
+  const steps=(Array.isArray(o.steps)?o.steps:[]).slice(0,8).map(s=>({say:String(s.say||'').slice(0,220),sec:cl(+s.sec||2.5,1,6),ball:bl(s.ball),moves:(Array.isArray(s.moves)?s.moves:[]).filter(m=>m&&ids.has(m.p)).map(m=>({p:m.p,x:n(m.x),y:n(m.y)}))}));
+  if(!you.length||!steps.length)throw 0;return{title:String(o.title||'Coach’s idea').slice(0,30),you,them,cones:(Array.isArray(o.cones)?o.cones:[]).slice(0,20).map(c=>[n(c[0]),n(c[1])]),ball:bl(o.ball)||'A'+you[0][0],steps};
+}

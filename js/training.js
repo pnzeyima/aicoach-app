@@ -1,0 +1,16 @@
+/* ---------- TRAINING ---------- */
+$('t-foc').innerHTML=opt(Object.entries(FOCUS).map(([k,v])=>[k,v[0]]),'dribble');
+const prof=ls.get('prof',{});for(const k of['t-age','t-min','t-foc','t-pos'])if(prof[k])$(k).value=prof[k];
+let log=ls.get('log',[]);
+function plan(){
+  const age=cl(+$('t-age').value||10,4,60),min=cl(+$('t-min').value||45,15,120),f=$('t-foc').value,F=FOCUS[f],S=STAGES.find(s=>age<=s[0]),r=log.filter(l=>l.f==f).slice(-3),lv=cl(r.reduce((a,l)=>a+({easy:1,hard:-1}[l.how]||0),0),-2,2);
+  const parts=[.2,.2,.25,.3].map(x=>Math.round(min*x));parts.push(min-parts.reduce((a,b)=>a+b));
+  const harder=lv>0?' Make it harder: less space, or weaker foot only.':lv<0?' Make it easier: more space, and slow down first.':'';
+  const D=[['Warm-up',age<=13?'Use the FIFA 11+ Kids style: balance, hopping, short runs and falling safely.':'Easy running, dynamic movements, balance and landing work, as in the FIFA 11+.'],['Ball time',F[2]+'.'],[F[0],F[1]+'.'+harder,f],['Small game',age<=9?'2 v 2 or 3 v 3 with small goals. Let them play and do not stop it.':`3 v 3 to 5 v 5. Extra point for good ${F[0].toLowerCase()}.`],['Finish','Slow walk, gentle stretching, water. Ask: what went well, and what is next?']];
+  $('plan').innerHTML=`<div class="box"><h3>${S[1]}</h3><p>${S[2]}</p></div>`+D.map((d,i)=>`<div class="drill"><span class="t">${parts[i]} min</span><h3>${d[0]}</h3><p>${d[1]}</p>${d[2]?`<button data-d="${d[2]}">Show me on the pitch</button>`:''}</div>`).join('')
+  +`<div class="drill"><h3>How did it go?</h3><p class="mute">Your answer changes the next session.${log.length?` ${log.length} session${log.length>1?'s':''} logged.`:''}</p><div class="row"><button data-h="easy">Too easy</button><button data-h="right">Just right</button><button data-h="hard">Too hard</button></div></div>`
+  +(age<18?`<div class="box"><h3>Keep the player safe</h3><p>Limit organised sport to about ${age} hours a week, <a href="https://www.acefitness.org/resources/everyone/blog/6808/sports-training-for-youth-athletes-how-much-is-too-much/?pageID=494">no more hours than the child's age</a>, with rest days and other sports.</p>${age<=11?'<p>No heading practice at this age, following <a href="https://thefa.com/-/media/cfa/northumberlandfa/fa-youth-heading-guidance-21-22.ashx?la=en">English FA guidance</a>.</p>':age<=16?'<p>Keep heading practice rare and light, following <a href="https://www.thefa.com/bootroom/about/news/the-fa-announce-updated-heading-guidance">English FA guidance</a>.</p>':''}<p>Stop if there is pain. See a health professional if it continues.</p></div>`:'');
+  ls.set('prof',Object.fromEntries(['t-age','t-min','t-foc','t-pos'].map(k=>[k,$(k).value])));
+}
+for(const k of['t-age','t-min','t-foc','t-pos'])$(k).onchange=plan;
+$('plan').onclick=e=>{const d=e.target.dataset;if(d.d)loadScene(DRILLS[d.d]);if(d.h){const l={f:$('t-foc').value,how:d.h,at:Date.now()};log.push(l);log=log.slice(-60);ls.set('log',log);AI.saveSession(l);plan();const m=document.createElement('p');m.textContent='Saved. The next session on this skill will adapt.';e.target.parentNode.after(m)}};
