@@ -34,6 +34,7 @@ function man(p,x,y,hold){
   g.fillStyle=sk;g.beginPath();g.arc(tx+lean*.3,sy-h*.89,h*.085,0,7);g.fill();g.fillStyle='#1a1310';g.beginPath();g.arc(tx+lean*.3,sy-h*.915,h*.085,Math.PI,0);g.fill();
   if(h>20){g.fillStyle=k[2];g.font=`700 ${h*.25}px "Barlow Condensed",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(p.n,(sx+tx)/2,sy-h*.62)}
 }
+function youTag(p){const[x,y,s]=pr(p.x,p.y),h=board?cl(s*1.9,7.5,17)+6:s*(cw<700?4:3.4)+4,f=cl(s*1.7,11,18);g.font=`700 ${f}px "Barlow Condensed",sans-serif`;g.textAlign='center';g.textBaseline='middle';const w=g.measureText('YOU').width/2+5;g.fillStyle='#fff';g.fillRect(x-w,y-h-f*1.15,w*2,f*1.15);g.fillStyle='#14201a';g.fillText('YOU',x,y-h-f*.55)}
 function ballD(x,y,z){const[sx,sy,s]=pr(x,y),r=Math.max(3.2,s*(L<60?.24:.34));g.fillStyle='rgba(5,40,15,.45)';g.beginPath();g.ellipse(sx+2,sy,r,r*.45,0,0,7);g.fill();const y2=sy-r*.8-(board?z*s*.4:z*s);g.fillStyle='#fff';g.beginPath();g.arc(sx,y2,r,0,7);g.fill();g.lineWidth=1;g.strokeStyle='#222';g.stroke();g.fillStyle='#222';g.beginPath();g.arc(sx,y2,r*.38,0,7);g.fill()}
 function arrow(a,b,dash,col){const p=pr(...a),q=pr(...b);if(hyp(p[0]-q[0],p[1]-q[1])<12)return;const an=Math.atan2(q[1]-p[1],q[0]-p[0]);g.strokeStyle=g.fillStyle=col;g.lineWidth=2.6;g.setLineDash(dash?[7,6]:[]);g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke();g.setLineDash([]);g.beginPath();g.moveTo(q[0]+Math.cos(an)*4,q[1]+Math.sin(an)*4);for(const d of[2.6,-2.6])g.lineTo(q[0]+Math.cos(an+d)*9,q[1]+Math.sin(an+d)*9);g.fill()}
 function draw(){
@@ -47,5 +48,5 @@ function draw(){
   if(!M){(scene.s.cones||[]).forEach(([x,y])=>{const q=pr(sx(x),sy(y)),r=Math.max(4,q[2]*.55);g.fillStyle='#ff6a1f';g.beginPath();g.moveTo(q[0]-r*.8,q[1]);g.lineTo(q[0],q[1]-r*1.7);g.lineTo(q[0]+r*.8,q[1]);g.fill()});
     const f=scene.frames[scene.k];for(const p of scene.P){const a=f.from.pos[p.id],c=f.pos[p.id];if(hyp(a[0]-c[0],a[1]-c[1])>3)arrow([sx(a[0]),sy(a[1])],[sx(c[0]),sy(c[1])],1,p.t?'rgba(190,212,255,.8)':'rgba(255,232,120,.95)')}
     if(JSON.stringify(f.from.ball)!=JSON.stringify(f.ball)){const a=bpos(f.from.ball,f.from.pos),c=bpos(f.ball,f.pos);arrow([sx(a[0]),sy(a[1])],[sx(c[0]),sy(c[1])],0,'#fff')}}
-  const by=b.y+.05;let done=false;[...P].sort((a,c)=>a.y-c.y).forEach(p=>{if(!done&&p.y>by){ballD(b.x,b.y,b.z);done=true}man(p,p.x,p.y,p==hold)});if(!done)ballD(b.x,b.y,b.z);
+  const you=!M&&scene.s.me;const by=b.y+.05;let done=false;[...P].sort((a,c)=>a.y-c.y).forEach(p=>{if(!done&&p.y>by){ballD(b.x,b.y,b.z);done=true}man(p,p.x,p.y,p==hold||you&&p.id==you);if(you&&p.id==you)youTag(p)});if(!done)ballD(b.x,b.y,b.z);
 }

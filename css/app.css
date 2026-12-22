@@ -1,3 +1,7 @@
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(../fonts/barlow-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(../fonts/barlow-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(../fonts/barlow-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(../fonts/barlow-condensed-latin-700-normal.woff2) format('woff2')}
 :root{color-scheme:light dark;--bg:light-dark(#fff,#131a14);--ink:light-dark(#14201a,#eef4ee);--mute:light-dark(#526058,#a9b8ad);--soft:light-dark(#eef3ec,#202b22);--line:light-dark(#cbd6cc,#37463a);--deep:#0b4f2a;--sun:#ffd21f;--red:light-dark(#c5281c,#ff8a7a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -26,7 +30,7 @@ header h1{font-size:22px;white-space:nowrap}#score{text-align:right;line-height:
 #ctl #play{background:var(--sun);color:#161616;border-color:var(--sun);min-width:74px}
 #side{flex:1;display:flex;flex-direction:column;min-height:0}
 nav{display:flex;border-bottom:1px solid var(--line);flex:none}
-nav button{flex:1;border:0;border-radius:0;padding:8px 2px;border-bottom:4px solid transparent;font-size:15px}
+nav button{flex:1 1 auto;border:0;border-radius:0;padding:8px 2px;border-bottom:4px solid transparent;font-size:14px}
 nav button[aria-selected=true]{border-color:var(--sun)}
 #panes{flex:1;overflow-y:auto;min-height:0}
 #panes>section{padding:14px 14px 28px}
@@ -47,3 +51,7 @@ nav button[aria-selected=true]{border-color:var(--sun)}
 .stat span:last-child{text-align:right}.stat em{grid-column:1/-1;font-style:normal;font-size:14px;text-align:center;margin-bottom:-6px}
 .drill{border-top:1px solid var(--line);padding:12px 0}.drill .t{float:right;font:700 20px "Barlow Condensed",sans-serif}
 .box{background:var(--soft);border-radius:10px;padding:12px 14px;margin:12px 0}
+.choice{min-height:56px;font-size:18px}
+.time{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;margin:10px 0}.time i{display:block;height:100%;background:var(--sun);transform-origin:left}
+.v2{border-left:6px solid #2f9e44}.v1{border-left:6px solid #e9b800}.v0{border-left:6px solid var(--red)}
+.wide{width:100%}

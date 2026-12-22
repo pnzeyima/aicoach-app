@@ -1,0 +1,14 @@
+// Saves the whole app on the phone, so it opens without internet.
+// VERSION is written by: node tools/release.js    A new version is fetched in the background and used at the next opening.
+const VERSION = '029714cab10d';
+const FILES = ['./', 'css/app.css', 'js/base.js', 'js/ai.js', 'js/lessons.js', 'js/situations.js', 'js/match.js', 'js/player.js', 'js/pitch.js', 'js/screen.js', 'js/match-tab.js', 'js/training.js', 'js/decide.js', 'js/coach.js', 'js/start.js',
+  'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-500-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+const NAME = 'aicoach-' + VERSION;
+
+self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('aicoach-') && n !== NAME).map(n => caches.delete(n)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return;
+  const page = e.request.mode === 'navigate';
+  e.respondWith(caches.open(NAME).then(c => c.match(page ? './' : e.request, { ignoreSearch: true })).then(r => r || fetch(e.request)));
+});

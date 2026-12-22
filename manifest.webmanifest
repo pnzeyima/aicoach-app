@@ -1,0 +1,16 @@
+{
+  "name": "Football AI coach",
+  "short_name": "AI coach",
+  "description": "Learn football on an animated pitch: lessons, decisions, matches and training.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b4f2a",
+  "theme_color": "#0b4f2a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

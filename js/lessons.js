@@ -61,6 +61,32 @@ const DRILLS={
  brain:{title:'Rondo, 4 against 1',you:pl('6:36,50 8:50,25 10:64,50 4:50,75'),them:pl('9:50,50'),cones:[[36,24],[64,24],[36,76],[64,76]],ball:'A6',steps:[st('Keep the ball away from the player in the middle.','A8','B9:44,40',1.2),st('Decide before it reaches you. Look first.','A10','B9:54,36',1.1),st('Always give two passing options.','A4','B9:58,56',1.1),st('One touch when you can, two when you must.','A6','B9:46,62',1.1)]}
 };
 const FOCUS={dribble:['Dribbling','Dribble through cones, then the same against a slow defender','Dribble races with stops, turns and fakes'],passing:['Passing','Pass and follow in a triangle, both feet','Wall passes: 20 right, 20 left, then two-touch'],touch:['First touch','First touch through a gate, away from pressure','Throw the ball up and control it with foot, thigh, then foot'],shoot:['Shooting','Turn and finish low into the corners','Pass-and-shoot from different angles, both feet'],defend:['Defending','One against one in a small channel','Shadow a partner without touching the ball'],speed:['Speed and agility','Short sprints with the ball, full rest between','Tag and reaction games over 5 to 10 metres'],brain:['Game understanding','Rondo, 4 against 1 or 3 against 1','Small game where you must scan before every touch']};
+// Training alone: [main exercise, ball time] for each skill with what the player has.
+const SOLO={
+wall:{
+ dribble:['Dribble towards the wall, turn before you touch it and burst away. Use stones or shoes as cones','Pass to the wall, control it and dribble away in a new direction'],
+ passing:['Two-touch passes against the wall: 20 right, 20 left. Then choose a small target on the wall','Pass and move two steps to the side before it comes back'],
+ touch:['Pass to the wall and take your first touch to the side, away from an imagined defender','Throw the ball at the wall and control it with foot or thigh'],
+ shoot:['Mark a low target in each corner of the wall. Aim first, power later, both feet','Roll the ball in front of you and strike it on the move, low'],
+ defend:['Pass to the wall, then close the ball down fast and stop side-on before it','Move sideways, low and balanced, as the ball comes back'],
+ speed:['Pass to the wall, sprint to the ball and stop it. Rest fully between sprints','Quick small touches for 20 seconds, then rest for 40'],
+ brain:['Before the ball comes back, look over your shoulder and say out loud what you see','Pass, look away, look back and control. Change your next move every time']},
+ball:{
+ dribble:['Slalom around stones or shoes. Then pretend a defender comes: fake, turn and burst away','Sole rolls, inside and outside touches, both feet'],
+ passing:['Pass at a stone or tree from 5 steps, then 10. Count your hits with each foot','Short passes between your own feet, slowly then fast'],
+ touch:['Throw the ball up, control it and take it away in one movement','Juggle with one bounce between touches, then without'],
+ shoot:['Put down two shoes as a small goal. Place the ball low between them from different angles','Strike the ball softly with the laces from your hands and catch it'],
+ defend:['Roll the ball away, chase it and get your body between it and an imagined attacker','Shuffle sideways around the ball, low and side-on'],
+ speed:['Push the ball ahead, sprint after it and stop it. Walk back and rest fully','Fast small touches for 20 seconds, then rest for 40'],
+ brain:['Dribble with your head up. Every few touches look at something and name it','Play a short match in your head: where is the space, what do you do?']},
+none:{
+ dribble:['Run a zigzag between stones with fakes: drop a shoulder, step over, change speed','Copy your favourite turns slowly without a ball, then faster'],
+ passing:['Balance on one leg and swing the passing foot slowly, ankle locked. Change legs','Check to one side, then run to the other, as if asking for a pass'],
+ touch:['Hop, land softly on one foot and hold for 3 seconds. Then turn as you land','Practise opening your body: look over both shoulders, then half-turn'],
+ shoot:['Slow shooting movement: last step beside an imagined ball, body over it, follow through','Balance on the standing foot, eyes closed for a few seconds'],
+ defend:['Mirror game: follow a partner or an imagined attacker sideways, low and side-on','Step forward fast, stop in balance, move back'],
+ speed:['Short sprints of 5 to 10 metres from different starts. Walk back and rest fully','Quick feet over a line, forwards and sideways'],
+ brain:['Watch part of a match, stop it and say what you would do next','Use the Decide tab, then act out the best choice']}};
 const STAGES=[[6,'Fall in love with the ball','Play games and tag. Every child has a ball. No positions, no lectures.'],[9,'Master the ball','Hundreds of touches with both feet. Dribble a lot, copy tricks, try every position.'],[12,'Golden years for skill','Technique under light pressure, small games, simple decisions. Keep other sports too.'],[15,'Understand the game','Tactics and positions begin. Growth spurts can upset coordination, so lower the load when that happens.'],[18,'Prepare to perform','Position detail, strength taught by a qualified coach, match analysis and good sleep habits.'],[99,'Sharpen and maintain','Match-speed work, strength, recovery and tactical detail.']];
 
 /* ---------- CHECKING SCENES FROM AI ---------- */
