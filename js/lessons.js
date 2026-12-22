@@ -2,9 +2,9 @@
 const pl=s=>s.split(' ').map(p=>{const[n,x,y]=p.split(/[:,]/).map(Number);return[n,x,y]});
 const st=(say,ball,moves,sec=3)=>({say,ball,sec,moves:(moves||'').split(' ').filter(Boolean).map(m=>{const[p,x,y]=m.split(/[:,]/);return{p,x:+x,y:+y}})});
 const LESSONS=[
-{title:'Give and go',about:'Two players beat one defender. The first skill of team football.',you:pl('8:52,55 9:68,42'),them:pl('4:62,52 5:80,46 1:97,50'),ball:'A8',steps:[
+{title:'Give and go',in3d:true,about:'Two players beat one defender. The first skill of team football.',you:pl('8:52,55 9:68,42'),them:pl('4:62,52 5:80,46 1:97,50'),ball:'A8',steps:[
  st('8 dribbles straight at the defender. Make him choose: you or the pass.','A8','A8:58,55 B4:62,54'),
- st('Pass to 9 and sprint at once. The pass is only half of the move.','A9','A8:66,62 A9:69,42 B4:63,48',2),
+ st('Pass to 9 and sprint at once. The pass is only half of the move.','A9','A8:66,62 A9:69,42 B4:61,54',2),
  st('9 returns it first time into the space behind the defender.','A8','A8:79,58 B4:67,52 B5:82,52',2.2),
  st('8 is through. Look up, then pass the ball low into the corner.',[100,46],'A8:86,56 B5:85,52 B1:96,52 A9:80,42',2)]},
 {title:'Overlap on the wing',about:'The full-back runs outside the winger to make two against one.',you:pl('2:45,88 7:66,84 9:80,48 10:66,56 11:78,20'),them:pl('3:74,82 4:84,56 5:84,42 6:68,64 2:80,24 1:97,50'),ball:'A7',steps:[

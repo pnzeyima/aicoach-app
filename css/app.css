@@ -23,7 +23,8 @@ header{background:var(--deep);color:#fff;padding:8px 14px;display:flex;justify-c
 header h1{font-size:22px;white-space:nowrap}#score{text-align:right;line-height:1.1;font:700 18px/1.1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
 #app{flex:1;display:flex;flex-direction:column;min-height:0}
 #stage{background:var(--deep);color:#fff;flex:none}
-#cv{display:block;width:100%;aspect-ratio:1.42;max-height:46vh}
+#cv,#cv3{display:block;width:100%;aspect-ratio:1.42;max-height:46vh}
+#note3{padding:8px 14px 0;font-size:14px;color:var(--sun)}
 #cap{padding:8px 14px 2px;min-height:58px;font-weight:500;line-height:1.35}
 #ctl{padding:4px 10px 10px;gap:6px;flex-wrap:nowrap}
 #ctl button{background:transparent;color:#fff;border-color:#ffffff66;padding:6px 11px;white-space:nowrap}
@@ -34,8 +35,8 @@ nav button{flex:1 1 auto;border:0;border-radius:0;padding:8px 2px;border-bottom:
 nav button[aria-selected=true]{border-color:var(--sun)}
 #panes{flex:1;overflow-y:auto;min-height:0}
 #panes>section{padding:14px 14px 28px}
-@media(min-width:900px){#app{flex-direction:row}#stage{width:62%;display:flex;flex-direction:column;justify-content:center}#cv{max-height:none}#cap{font-size:20px;min-height:76px}}
-@media(max-height:700px) and (max-width:899px){#cv{max-height:36vh}}
+@media(min-width:900px){#app{flex-direction:row}#stage{width:62%;display:flex;flex-direction:column;justify-content:center}#cv,#cv3{max-height:none}#cap{font-size:20px;min-height:76px}}
+@media(max-height:700px) and (max-width:899px){#cv,#cv3{max-height:36vh}}
 .msg{max-width:88%;width:fit-content;padding:9px 13px;border-radius:12px;margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft)}
 .msg.me{margin-left:auto;background:var(--deep);color:#fff}
 .msg button{display:block;margin-top:8px}
