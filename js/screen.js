@@ -1,7 +1,8 @@
 let last=0,lt='';
 function loop(t){
   const dt=Math.min((t-last)/1000||0,.05);last=t;
-  if(playing&&mode=='match'&&G){let r=dt*speed*1.4;while(r>0){step(Math.min(r,1/30));r-=1/30}if(G.done&&playing){playing=false;ui()}}
+  if(playing&&mode=='match'&&G&&on3()){} // js/match3d.js runs the engine itself, a little ahead of the picture
+  else if(playing&&mode=='match'&&G){let r=dt*speed*1.4;while(r>0){step(Math.min(r,1/30));r-=1/30}if(G.done&&playing){playing=false;ui()}}
   else if(playing&&scene&&mode=='lesson'){scene.t+=dt*speed;const f=scene.frames[scene.k];if(scene.s.freeze&&scene.t>=f.sec){scene.t=f.sec;playing=false;freeze()}else if(scene.t>f.sec+1.6){if(scene.k<scene.frames.length-1){scene.k++;scene.t=0}else{playing=false;ui()}}place(dt*speed)}
   tickDecide(dt);
   const in3=draw3(playing?dt*speed:0,dt);
@@ -9,7 +10,7 @@ function loop(t){
   requestAnimationFrame(loop);
 }
 function text(){
-  let c,s;if(mode=='match'&&G){c=G.msg;s=`${G.sc[0]} – ${G.sc[1]}   ${Math.min(90,Math.floor(G.clock/G.len*90))}′`}else if(scene){c=scene.s.freeze?decideCaption():`${scene.k+1}/${scene.frames.length}  ${scene.frames[scene.k].say}`;s=scene.s.title}
+  let c,s;if(mode=='match'&&G){const m=on3()&&V3.says()||G;c=m.msg;s=`${m.sc[0]} – ${m.sc[1]}   ${Math.min(90,Math.floor(m.clock/G.len*90))}′`}else if(scene){c=scene.s.freeze?decideCaption():`${scene.k+1}/${scene.frames.length}  ${scene.frames[scene.k].say}`;s=scene.s.title}
   if(c!==lt){$('cap').textContent=lt=c}if($('score').textContent!==s)$('score').textContent=s;
   if(mode=='match'&&G&&!$('p-match').hidden&&(text.n=(text.n||0)+1)%20==1)stats();
 }
