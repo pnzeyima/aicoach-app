@@ -5,7 +5,7 @@ import{V,clamp,mix,smooth,angle,men,B,cam,moveCamera}from'./view3d.js';
 const F={id:null,yaw:0,pitch:0,at:null,from:null,off:null,u:1,hidden:null,turn:0,held:false,idle:0};
 let who=''; // '' means: the yellow player near the ball
 const far=m=>Math.hypot(m.x-B.p.x,m.z-B.p.z);
-const show=(m,on)=>{if(m)m.mesh.material.colorWrite=m.mesh.material.depthWrite=on}; // his own body is not in the picture, but it still has a shadow
+const show=(m,on)=>{if(m)for(const t of[m.mesh.material,m.mesh.material.userData.twin])if(t)t.colorWrite=t.depthWrite=on}; // his own body is not in the picture, but it still has a shadow
 export const setWho=id=>{who=id};
 export const followed=()=>F.id;
 export function look(dx,held){F.turn=clamp(F.turn-dx,-2.8,2.8);F.held=held;F.idle=0}

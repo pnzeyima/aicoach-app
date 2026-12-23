@@ -4,20 +4,22 @@
 import * as T from './vendor/three.min.js';
 import{matchFrame,matchSays}from'./match3d.js';
 import{follow,release,named,setWho,look as turn,followed}from'./follow3d.js';
+import{makeQuality,LEVELS}from'./quality3d.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=(a,b)=>a?new T.Quaternion().setFromAxisAngle(a,b):new T.Quaternion(),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,k)=>a+(b-a)*k;
 const smooth=u=>{u=clamp(u,0,1);return u*u*(3-2*u)},angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 let S={k:1,x:50,y:50}; // drills are drawn big on the board; here they get their real size around their own middle
 const wx=x=>(S.x+(x-S.x)*S.k-50)*1.05,wz=y=>(S.y+(y-S.y)*S.k-50)*.68,X=V(1,0,0),Y=V(0,1,0),Z=V(0,0,1);
 const coneSkin=new T.MeshStandardMaterial({color:'#ff6a1f',roughness:.7});
-let ren,world,cam,sun,ball,ring,aids,cones,you,body,men={},pool={},shown=null,step=-1,lastT=0,plan=null,camera='tv',jump=false,level=0,slow=0,count=0,fps=0;
+let ren,world,cam,sun,ball,ring,aids,cones,you,body,men={},pool={},shown=null,step=-1,lastT=0,plan=null,camera='tv',jump=false,simple=null,grade=makeQuality(ls.get('quality3',null)),lastPaint=0;
 const look=V(),eye=V(),B={p:V(),err:V(),rest:true,owner:null,hands:false};
 
 /* ----- the player model (made by tools/make-player.py) ----- */
-async function loadBody(){
-  const buf=await(await fetch('models/player.bin')).arrayBuffer(),n=new DataView(buf).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n)));let o=4+n;
+const mats={};let ballSpot;
+async function loadBody(file){
+  const r=await fetch('models/'+file);if(!r.ok)throw Error(file);const buf=await r.arrayBuffer(),n=new DataView(buf).getUint32(0,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n)));let o=4+n;
   const take=(C,c)=>{const a=new C(buf,o,c);o+=a.byteLength;return a},v=h.verts,pos=take(Int16Array,v*3),uv=take(Uint16Array,v*2),idx=take(Uint16Array,h.tris*3),nor=take(Int8Array,v*3),part=take(Uint8Array,v),bi=take(Uint8Array,v*4),bw=take(Uint8Array,v*4);
   const J={};for(const[b,x,y,z]of h.bones)J[b]=V(x,y,z);for(const k in h.joints)J[k]=V(...h.joints[k]);
-  body={names:h.bones.map(b=>b[0]),J,part,pos:new T.BufferAttribute(Float32Array.from(pos,a=>a/8000),3),uv:new T.BufferAttribute(uv,2,true),nor:new T.BufferAttribute(nor,3,true),idx:new T.BufferAttribute(idx,1),bi:new T.BufferAttribute(bi,4),bw:new T.BufferAttribute(bw,4,true)};
+  return{names:h.bones.map(b=>b[0]),J,part,pos:new T.BufferAttribute(Float32Array.from(pos,a=>a/8000),3),uv:new T.BufferAttribute(uv,2,true),nor:new T.BufferAttribute(nor,3,true),idx:new T.BufferAttribute(idx,1),bi:new T.BufferAttribute(bi,4),bw:new T.BufferAttribute(bw,4,true)};
 }
 const KITS={A:{shirt:'#ffd21f',ink:'#17181a',trim:'#17181a',shorts:'#1b1d20',socks:'#ffd21f'},B:{shirt:'#2450d0',ink:'#ffffff',trim:'#ffffff',shorts:'#f4f6fb',socks:'#2450d0'},A1:{shirt:'#e2502f',ink:'#ffffff',trim:'#17181a',shorts:'#17181a',socks:'#e2502f'},B1:{shirt:'#b6e04a',ink:'#17181a',trim:'#17181a',shorts:'#17181a',socks:'#b6e04a'}};
 const SKINS=['#7a4a2b','#9a6440','#c98f62','#e6b894','#5b3722'],HAIR=['#15100d','#1d1512','#2a1b12','#4a3018','#100c0a'];
@@ -32,14 +34,28 @@ function shirtPicture(k,n){
 }
 function makeMan(id){
   const n=+id.slice(1),k=KITS[id]||KITS[id[0]],q=(n*7+(id[0]=='B')*3)%5,cols=[SKINS[q],'#ffffff',k.shorts,k.socks,n%3?'#17181a':'#e9edf2',HAIR[q]].map(c=>new T.Color(c));
-  const col=new Float32Array(body.part.length*3);body.part.forEach((p,i)=>cols[p].toArray(col,i*3));
-  const geo=new T.BufferGeometry();geo.setIndex(body.idx);for(const[a,b]of[['position',body.pos],['normal',body.nor],['uv',body.uv],['skinIndex',body.bi],['skinWeight',body.bw],['color',new T.BufferAttribute(col,3)]])geo.setAttribute(a,b);
-  const mesh=new T.SkinnedMesh(geo,new T.MeshStandardMaterial({vertexColors:true,map:shirtPicture(k,n),roughness:.78,metalness:0}));
+  const shape=body=>{const col=new Float32Array(body.part.length*3);body.part.forEach((p,i)=>cols[p].toArray(col,i*3));
+    const geo=new T.BufferGeometry();geo.setIndex(body.idx);for(const[a,b]of[['position',body.pos],['normal',body.nor],['uv',body.uv],['skinIndex',body.bi],['skinWeight',body.bw],['color',new T.BufferAttribute(col,3)]])geo.setAttribute(a,b);return geo};
+  const mesh=new T.SkinnedMesh(shape(body),new T.MeshStandardMaterial({vertexColors:true,map:shirtPicture(k,n),roughness:.78,metalness:0}));
   const bones=body.names.map(()=>{const b=new T.Bone();b.matrixAutoUpdate=b.matrixWorldAutoUpdate=false;return b});
   mesh.bind(new T.Skeleton(bones,body.names.map(b=>new T.Matrix4().makeTranslation(body.J[b].clone().negate()))),new T.Matrix4());
   const team=KITS[id[0]],tag=label(n,team.shirt,team.ink);world.add(tag);
   mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;world.add(mesh);
-  return{id,mesh,tag,bones:Object.fromEntries(body.names.map((b,i)=>[b,bones[i]])),x:0,z:0,yaw:0,vx:0,vz:0,v:0,acc:0,ph:0,run:false,py:.93,off:{x:0,z:0},lookYaw:0,arm:0,breath:n,feet:[foot(-1),foot(1)],scale:1};
+  const m={id,mesh,tag,shape,spot:spot(.42),simple:false,bones:Object.fromEntries(body.names.map((b,i)=>[b,bones[i]])),x:0,z:0,yaw:0,vx:0,vz:0,v:0,acc:0,ph:0,run:false,py:.93,off:{x:0,z:0},lookYaw:0,arm:0,breath:n,feet:[foot(-1),foot(1)],scale:1};dress(m);return m;
+}
+// A soft dark spot on the grass, instead of a real shadow, on slow phones.
+function spot(r){const s=new T.Mesh(mats.round??=new T.CircleGeometry(1,20),mats.dark??=new T.MeshBasicMaterial({color:'#06210f',transparent:true,opacity:.38,depthWrite:false}));s.rotation.x=-Math.PI/2;s.position.y=.02;s.scale.setScalar(r);s.visible=false;world.add(s);return s}
+// Light materials on the lowest level. Every material keeps its other version, so the way back is free.
+function flat(root){
+  const on=!!LEVELS[grade.level].flat;root.traverse(o=>{const m=o.material;if(!m||!(m.isMeshStandardMaterial||m.isMeshLambertMaterial)||!!m.isMeshLambertMaterial==on)return;
+    if(!m.userData.twin){const t=new T.MeshLambertMaterial({color:m.color,map:m.map,vertexColors:m.vertexColors,side:m.side,polygonOffset:m.polygonOffset,polygonOffsetFactor:m.polygonOffsetFactor,polygonOffsetUnits:m.polygonOffsetUnits});t.colorWrite=m.colorWrite;t.depthWrite=m.depthWrite;m.userData.twin=t;t.userData.twin=m}
+    o.material=m.userData.twin});
+}
+function dress(m){const s=!!(simple&&LEVELS[grade.level].simple);if(m.simple!=s){m.simple=s;m.full??=m.mesh.geometry;m.mesh.geometry=s?m.light??=m.shape(simple):m.full}flat(m.mesh)}
+// Makes the picture as good as the level says.
+async function applyLevel(){
+  const l=LEVELS[grade.level];ren.shadowMap.enabled=sun.castShadow=!!l.shadow;flat(world);for(const id in pool)dress(pool[id]);size();
+  if(l.simple&&!simple)try{simple=await loadBody('player-low.bin');for(const id in pool)dress(pool[id])}catch{} // without it the normal players stay
 }
 // A small sign that keeps the same size on the screen.
 function label(text,back,ink,w=64){
@@ -232,16 +248,16 @@ function build(){
   mats.grass=grass;
   const around=new T.Mesh(new T.PlaneGeometry(260,200),new T.MeshStandardMaterial({color:'#3c7c33',roughness:1}));around.rotation.x=-Math.PI/2;around.position.y=-.03;around.receiveShadow=true;world.add(around);
   // ball
-  ball=new T.Mesh(new T.IcosahedronGeometry(.11,4),new T.MeshStandardMaterial({map:canvasTexture(256,128,g=>{g.fillStyle='#fff';g.fillRect(0,0,256,128);g.fillStyle='#1b1e22';for(let y=0;y<4;y++)for(let x=0;x<6;x++){g.beginPath();g.arc(x*42.7+(y%2)*21,18+y*31,8.5,0,7);g.fill()}}),roughness:.45}));ball.castShadow=true;world.add(ball);
+  ball=new T.Mesh(new T.IcosahedronGeometry(.11,4),new T.MeshStandardMaterial({map:canvasTexture(256,128,g=>{g.fillStyle='#fff';g.fillRect(0,0,256,128);g.fillStyle='#1b1e22';for(let y=0;y<4;y++)for(let x=0;x<6;x++){g.beginPath();g.arc(x*42.7+(y%2)*21,18+y*31,8.5,0,7);g.fill()}}),roughness:.45}));ball.castShadow=true;world.add(ball);ballSpot=spot(.13);
   ring=new T.Mesh(new T.RingGeometry(.52,.62,40),new T.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.85,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.03;world.add(ring);
   aids=new T.Group();cones=new T.Group();you=label('YOU','#ffffff','#14201a',116);world.add(aids,cones,you);cam=new T.PerspectiveCamera(30,1.42,.5,420);lens(30);
 }
 // The pitch and stadium for a match size. Lessons always use the full size.
-const mats={};let nearSide=[],park=null,size3='';
+let nearSide=[],park=null,size3='';
 const tile=(t,x,y)=>{const c=t.clone();c.repeat.set(x,y);c.needsUpdate=true;return c};
 function stage(L=105,W=68,GW=7.32){
   if(size3==L+'x'+W)return;size3=L+'x'+W;const l=L/2,w=W/2,k=W/68;
-  if(park){park.traverse(o=>{o.geometry?.dispose();if(o.material){o.material.map?.dispose();o.material.dispose()}});world.remove(park)}park=new T.Group();world.add(park);
+  if(park){park.traverse(o=>{o.geometry?.dispose();if(o.material){o.material.map?.dispose();o.material.userData.twin?.dispose();o.material.dispose()}});world.remove(park)}park=new T.Group();world.add(park);
   const ground=new T.Mesh(new T.PlaneGeometry(L,W+8),new T.MeshStandardMaterial({map:tile(mats.grass,Math.round(L/10.5),8*k),roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;park.add(ground);
   const pts=[],quad=(a,b,w=.06)=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l*w,nz=dx/l*w;pts.push(a[0]+nx,0,a[1]+nz,b[0]+nx,0,b[1]+nz,b[0]-nx,0,b[1]-nz,a[0]+nx,0,a[1]+nz,b[0]-nx,0,b[1]-nz,a[0]-nx,0,a[1]-nz)},line=(...p)=>p.slice(1).forEach((q,i)=>quad(p[i],q)),arc=(x,z,r,a,b)=>{const p=[];for(let i=0;i<=40;i++){const t=a+(b-a)*i/40;p.push([x+Math.cos(t)*r,z+Math.sin(t)*r])}line(...p)};
   line([-l,-w],[l,-w],[l,w],[-l,w],[-l,-w]);line([0,-w],[0,w]);arc(0,0,9.15*k,0,7);
@@ -254,6 +270,7 @@ function stage(L=105,W=68,GW=7.32){
   stand(W+8,l+9.5,0,-Math.PI/2);stand(W+8,-l-9.5,0,Math.PI/2);
   const words=mats.words??=canvasTexture(2048,64,g=>{g.fillStyle='#0b4f2a';g.fillRect(0,0,2048,64);g.font='700 46px "Barlow Condensed",sans-serif';g.textBaseline='middle';g.textAlign='center';['PASS AND MOVE','LOOK UP','PLAY TOGETHER','ENJOY THE GAME'].forEach((w,i)=>{g.fillStyle=i%2?'#ffd21f':'#fff';g.fillText(w,256+i*512,34)})}),board=w=>new T.MeshStandardMaterial({map:tile(words,w/33,1),roughness:.7});
   for(const[n,x,z,r]of[[L+1,0,-w-4,0],[W+2,l+5,0,-Math.PI/2],[W+2,-l-5,0,Math.PI/2],[L+1,0,w+4,Math.PI]]){const b=new T.Mesh(new T.PlaneGeometry(n,1),board(n));b.position.set(x,.5,z);b.rotation.y=r;park.add(b);if(z>0)nearSide.push(b)}
+  flat(park);
 }
 function goal(s,l,w){
   const mat=new T.MeshStandardMaterial({color:'#ffffff',roughness:.4}),bar=(a,b,r=.06)=>{const d=b.clone().sub(a),m=new T.Mesh(new T.CylinderGeometry(r,r,d.length(),10),mat);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(Y,d.normalize());m.castShadow=true;park.add(m)},x=s*(l+.06),b=s*(l+2.1),h=2.5,back=s*(l+1.1);
@@ -312,13 +329,14 @@ function setCamera(e,l,k,d){
 
 /* ----- used by js/threed.js ----- */
 export async function open(canvas){
-  if(!ren){ren=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFShadowMap;await Promise.all([loadBody(),document.fonts?.load('700 40px "Barlow Condensed"')]);build()}
+  if(!ren){ren=new T.WebGLRenderer({canvas,antialias:!LEVELS[grade.level].flat,powerPreference:'high-performance'});ren.shadowMap.type=T.PCFShadowMap}
+  if(!world){[body]=await Promise.all([loadBody('player.bin'),document.fonts?.load('700 40px "Barlow Condensed"')]);build();applyLevel()}
   shown=null;size();
 }
-export function size(){if(!ren)return;const r=ren.domElement.getBoundingClientRect();if(!r.width)return;ren.setPixelRatio(Math.min(devicePixelRatio||1,[2,1.4,1][level]));ren.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix()}
+export function size(){if(!ren)return;const r=ren.domElement.getBoundingClientRect();if(!r.width)return;ren.setPixelRatio(Math.min(devicePixelRatio||1,LEVELS[grade.level].ratio));ren.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix()}
 export function view(name){jump=jump||camera!=name;camera=name;if(name=='tv'){release();if(cam)lens(30)}}
-export{setWho,turn,followed};
-export const info=()=>({fps:Math.round(fps),level,B,men,plan,ren,cam});
+export{setWho,turn,followed,applyLevel};
+export const info=()=>({fps:Math.round(grade.fps),level:grade.level,grade,B,men,plan,ren,cam});
 export function frame(dt,real){ // dt: lesson time that passed (0 when paused), real: clock time
   let cut=takeJump();
   if(shown!=scene.s){
@@ -350,8 +368,12 @@ function showBall(){const big=clamp(cam.position.distanceTo(ball.position)*cam.z
 }
 function paint(real){
   for(const o of nearSide)o.visible=camera!='tv';
+  const s=!LEVELS[grade.level].shadow;for(const id in pool){const m=pool[id];if(m.spot.visible=s&&men[id]==m){m.spot.position.x=m.x;m.spot.position.z=m.z}}
+  if(ballSpot.visible=s){ballSpot.position.x=B.p.x;ballSpot.position.z=B.p.z;ballSpot.scale.setScalar(.13*ball.scale.x)}
   ren.render(world,cam);
-  if(real>0){fps=fps?mix(fps,1/real,.05):1/real;count++;slow+=real>.03?1:-1;slow=Math.max(0,slow);if(count>60&&slow>70&&level<2){level++;slow=0;if(level==2)ren.shadowMap.enabled=false,sun.castShadow=false;size()}}
+  if(!(real>0))return;
+  const now=performance.now(),todo=lastPaint&&grade.add((now-lastPaint)/1000);lastPaint=now; // the real clock, because the main loop never reports more than .05 s
+  if(todo)ls.set('quality3',grade.save());if(todo=='change')applyLevel();if(todo=='stop')dispatchEvent(new Event('slow3d'));
 }
 // Which players are on the pitch. They are made once and used again.
 function cast(ids){
