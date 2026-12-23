@@ -161,7 +161,7 @@ function hands(seg,i,k){for(let j=i-1;j>=Math.max(seg.a,i-90);j--){const s=momen
 export function matchFrame(dt,real,cut,view){
   if(!M||M.G!==G||M.mark!==G.clock+G.wait){begin();cut=true} // a new match, or it went on in the drawing for a while
   if(M.men!==men){cast(M.id);M.men=men;M.now=null;cut=true} // back from a lesson: our players return to their places
-  while(lastI()*STEP<M.t+dt+AHEAD&&!G.done){step(STEP);write()}
+  while(lastI()*STEP<M.t+dt+AHEAD&&!G.done){roll(STEP);write()}
   if(G.done&&M.end==null)M.end=lastI();
   const over=M.end!=null&&M.t>M.end*STEP+1;
   if(!over){const n=Math.max(M.now?0:1,Math.ceil(dt/.034));for(let i=0;i<n;i++)cut=advance(dt/n)||cut}

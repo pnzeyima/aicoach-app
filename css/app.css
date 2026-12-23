@@ -59,3 +59,9 @@ nav button[aria-selected=true]{border-color:var(--sun)}
 .time{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;margin:10px 0}.time i{display:block;height:100%;background:var(--sun);transform-origin:left}
 .v2{border-left:6px solid #2f9e44}.v1{border-left:6px solid #e9b800}.v0{border-left:6px solid var(--red)}
 .wide{width:100%}
+/* plan tester */
+#plan-out h4{font:700 18px/1.1 "Barlow Condensed",sans-serif;margin:16px 0 0}#plan-out ul{margin:8px 0;padding-left:20px}.plan{font-weight:600;margin-top:12px}
+.wdl{display:flex;gap:2px;height:14px;margin:6px 0}.wdl i{flex-basis:0;border-radius:3px;min-width:2px}.wdl .w{background:#e9b800}.wdl .d{background:#8a978e}.wdl .l{background:#2857d9}
+#plan-out table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px;font-variant-numeric:tabular-nums}#plan-out th,#plan-out td{text-align:right;padding:6px 0 6px 8px;border-top:1px solid var(--line);font-weight:400}#plan-out th:first-child{text-align:left;padding-left:0}#plan-out tr:first-child th{font-weight:600;border:0}
+.maps{display:flex;gap:12px}.maps>div{flex:1;max-width:340px}.heat{display:block;width:100%;max-height:190px}.heat text{font-family:Barlow,sans-serif;font-weight:600;text-anchor:middle;dominant-baseline:central;pointer-events:none}.watch{margin-top:8px;gap:6px}.watch b{width:100%}.watch button{flex:1 1 auto;padding:8px 6px;font-size:15px}
+#plan-out h3:focus{outline:0}.key{display:flex;gap:14px;font-size:15px}.key span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}.key .w::before{background:#e9b800}.key .d::before{background:#8a978e}.key .l::before{background:#2857d9}

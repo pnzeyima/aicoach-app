@@ -2,7 +2,7 @@ let last=0,lt='';
 function loop(t){
   const dt=Math.min((t-last)/1000||0,.05);last=t;
   if(playing&&mode=='match'&&G&&on3()){} // js/match3d.js runs the engine itself, a little ahead of the picture
-  else if(playing&&mode=='match'&&G){let r=dt*speed*1.4;while(r>0){step(Math.min(r,1/30));r-=1/30}if(G.done&&playing){playing=false;ui()}}
+  else if(playing&&mode=='match'&&G){play(dt*speed*1.4);if(G.done&&playing){playing=false;ui()}}
   else if(playing&&scene&&mode=='lesson'){scene.t+=dt*speed;const f=scene.frames[scene.k];if(scene.s.freeze&&scene.t>=f.sec){scene.t=f.sec;playing=false;freeze()}else if(scene.t>f.sec+1.6){if(scene.k<scene.frames.length-1){scene.k++;scene.t=0}else{playing=false;ui()}}place(dt*speed)}
   tickDecide(dt);
   const in3=draw3(playing?dt*speed:0,dt);
@@ -17,7 +17,7 @@ function text(){
 function stats(){const s=G.st,row=(n,a,b,u='')=>`<div class="stat"><em>${n}</em><span>${a}${u}</span><i><u style="width:${a+b?a/(a+b)*100:50}%"></u></i><span>${b}${u}</span></div>`,p=Math.round(s.pos[0]/(s.pos[0]+s.pos[1])*100);
   $('stats').innerHTML=row('Possession',p,100-p,'%')+row('Shots',...s.shots)+row('Shots on target',...s.on)+row('Passes completed',...s.ok)+row('Ball won back',...s.win)}
 function ui(){viewName();$('play').textContent=playing?'Pause':(mode=='lesson'&&scene&&scene.k==scene.frames.length-1&&scene.t>=scene.frames[scene.k].sec)||(mode=='match'&&G?.done)?'Replay':'Play';$('back').hidden=$('next').hidden=mode=='match';for(const b of['play','back','next'])$(b).disabled=mode=='lesson'&&!!scene?.s.freeze;document.querySelectorAll('.item').forEach(b=>b.setAttribute('aria-pressed',mode=='lesson'&&scene?.s===LESSONS[b.dataset.l]))}
-$('play').onclick=()=>{const r=$('play').textContent=='Replay';if(r){if(mode=='match')newMatch(G.c);else{scene.k=0;scene.t=0}}playing=r||!playing;ui();text();draw()};
+$('play').onclick=()=>{const r=$('play').textContent=='Replay';if(r){if(mode=='match')begin(G.c);else{scene.k=0;scene.t=0}}playing=r||!playing;ui();text();draw()};
 const go=d=>{if(!scene)return;scene.k=cl(scene.k+d,0,scene.frames.length-1);scene.t=0;playing=true;ui()};$('back').onclick=()=>go(-1);$('next').onclick=()=>go(1);
 $('speed').onclick=()=>{speed={1:2,2:4,4:.5,.5:1}[speed];$('speed').textContent=speed+'x'};
 

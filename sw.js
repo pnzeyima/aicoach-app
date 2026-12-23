@@ -1,7 +1,7 @@
 // Saves the whole app on the phone, so it opens without internet.
 // VERSION is written by: node tools/release.js    A new version is fetched in the background and used at the next opening.
-const VERSION = 'a8d4d787883f';
-const FILES = ['./', 'css/app.css', 'js/base.js', 'js/ai.js', 'js/lessons.js', 'js/situations.js', 'js/match.js', 'js/player.js', 'js/pitch.js', 'js/screen.js', 'js/threed.js', 'js/view3d.js', 'js/match3d.js', 'js/follow3d.js', 'js/quality3d.js', 'js/vendor/three.min.js', 'models/player.bin', 'models/player-low.bin', 'js/match-tab.js', 'js/training.js', 'js/decide.js', 'js/coach.js', 'js/start.js',
+const VERSION = '1f55bed2a6a7';
+const FILES = ['./', 'css/app.css', 'js/base.js', 'js/ai.js', 'js/lessons.js', 'js/situations.js', 'js/match.js', 'js/plan-match.js', 'js/plan-worker.js', 'js/plan-tab.js', 'js/player.js', 'js/pitch.js', 'js/screen.js', 'js/threed.js', 'js/view3d.js', 'js/match3d.js', 'js/follow3d.js', 'js/quality3d.js', 'js/vendor/three.min.js', 'models/player.bin', 'models/player-low.bin', 'js/match-tab.js', 'js/training.js', 'js/decide.js', 'js/coach.js', 'js/start.js',
   'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-500-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 const NAME = 'aicoach-' + VERSION;
 

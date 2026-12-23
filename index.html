@@ -51,8 +51,11 @@
     <label>Your level, 1–10<input id="m-la" type="number" min="1" max="10" value="6"></label>
     <label>Opponent level, 1–10<input id="m-lb" type="number" min="1" max="10" value="6"></label>
   </div>
-  <div class="row"><button class="go" id="m-go">Kick off</button><button id="m-ask">Ask coach about this match</button></div>
-  <p class="mute">Change your formation or style during the match and your team reacts at once.</p>
+  <div class="row"><button class="go" id="m-go">Kick off</button><button id="m-test">Test my plan</button><button id="m-ask">Ask coach about this match</button></div>
+  <label class="row" style="min-height:44px"><input type="checkbox" id="pb-on" style="width:22px;min-height:22px"> Compare with a second plan</label>
+  <div class="grid" id="pb" hidden><label>Second formation<select id="pb-f"></select></label><label>Second style<select id="pb-s"></select></label></div>
+  <p class="mute">Change your formation or style during the match and your team reacts at once. “Test my plan” plays 200 matches quickly and shows what usually happens.</p>
+  <div id="plan-out"></div>
   <div id="advice" class="box" hidden></div><div id="stats"></div>
 </section>
 <section id="p-train" hidden>
@@ -81,6 +84,7 @@
 <script src="js/lessons.js"></script>
 <script src="js/situations.js"></script>
 <script src="js/match.js"></script>
+<script src="js/plan-match.js"></script>
 <script src="js/player.js"></script>
 <script src="js/pitch.js"></script>
 <script src="js/threed.js"></script>
@@ -88,6 +92,7 @@
 <script src="js/match-tab.js"></script>
 <script src="js/training.js"></script>
 <script src="js/decide.js"></script>
+<script src="js/plan-tab.js"></script>
 <script src="js/coach.js"></script>
 <script src="js/start.js"></script>
 </body>
