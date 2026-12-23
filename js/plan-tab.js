@@ -57,6 +57,6 @@ function showTest(plans,r){
   maps('Where they shoot from','Only the part near your goal.',q=>heat(q.against,PLAN.scols,PLAN.srows,PLAN.deep,'Starting places of the shots against you'));
   b.append(el('h4','Watch it on the pitch'));
   r.forEach((q,i)=>{const g=el('div',null,'row watch'),c=plans[i];if(two)g.append(el('b','Plan '+'AB'[i]));g.append(btn('Usual match',()=>watch(c,q.usual)));if(q.scored)g.append(btn('You score',()=>watch(c,q.scored.seed,q.scored.skip)));if(q.conceded)g.append(btn('They score',()=>watch(c,q.conceded.seed,q.conceded.skip)));b.append(g)});
-  b.append(el('p','This is a simplified match. It does not know your real players, and some plans suit its rules better than others. Use it to see how a plan looks and where it is open. It cannot tell you which plan wins a real match.','mute'));
+  b.append(el('p','This is a simplified match. It does not know your real players. At equal levels it gives every plan a fair chance on purpose. Use it to see how a plan looks and where it is open. It cannot tell you which plan wins a real match.','mute'));
   out.replaceChildren(b);h.focus({preventScroll:true});out.scrollIntoView({block:'start'}); // screen readers start at the result
 }
