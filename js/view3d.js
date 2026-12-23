@@ -3,12 +3,13 @@
    Reads the shared `scene` of js/player.js: frames, step number k and time t. The match is in js/match3d.js, which uses the players, ball and stadium from here. */
 import * as T from './vendor/three.min.js';
 import{matchFrame,matchSays}from'./match3d.js';
+import{follow,release,named,setWho,look as turn,followed}from'./follow3d.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Q=(a,b)=>a?new T.Quaternion().setFromAxisAngle(a,b):new T.Quaternion(),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,k)=>a+(b-a)*k;
 const smooth=u=>{u=clamp(u,0,1);return u*u*(3-2*u)},angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 let S={k:1,x:50,y:50}; // drills are drawn big on the board; here they get their real size around their own middle
 const wx=x=>(S.x+(x-S.x)*S.k-50)*1.05,wz=y=>(S.y+(y-S.y)*S.k-50)*.68,X=V(1,0,0),Y=V(0,1,0),Z=V(0,0,1);
 const coneSkin=new T.MeshStandardMaterial({color:'#ff6a1f',roughness:.7});
-let ren,world,cam,sun,ball,ring,aids,cones,you,body,men={},pool={},shown=null,step=-1,lastT=0,plan=null,closeUp=false,jump=false,level=0,slow=0,count=0,fps=0;
+let ren,world,cam,sun,ball,ring,aids,cones,you,body,men={},pool={},shown=null,step=-1,lastT=0,plan=null,camera='tv',jump=false,level=0,slow=0,count=0,fps=0;
 const look=V(),eye=V(),B={p:V(),err:V(),rest:true,owner:null,hands:false};
 
 /* ----- the player model (made by tools/make-player.py) ----- */
@@ -45,7 +46,7 @@ function label(text,back,ink,w=64){
   const t=canvasTexture(w,64,g=>{g.fillStyle=back;g.beginPath();g.roundRect(3,3,w-6,58,16);g.fill();g.lineWidth=4;g.strokeStyle='#0b1a10';g.stroke();g.fillStyle=ink;g.font='700 46px "Barlow Condensed",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(text,w/2,35)});
   const s=new T.Sprite(new T.SpriteMaterial({map:t,depthTest:false,transparent:true,fog:false}));s.userData.w=w/64;s.center.set(.5,0);s.renderOrder=back==KITS.B.shirt?5:back==KITS.A.shirt?6:7;s.visible=false;return s;
 }
-function showLabel(s,m,h,on){s.visible=on;if(!on)return;s.position.set(m.x,m.py+1.02,m.z);const k=cam.position.distanceTo(s.position)*h;s.scale.set(k*s.userData.w,k,1)}
+function showLabel(s,m,h,on){s.visible=on;if(!on)return;s.position.set(m.x,m.py+1.02,m.z);const k=cam.position.distanceTo(s.position)*h*cam.zoomed;s.scale.set(k*s.userData.w,k,1)}
 const foot=s=>({s,x:0,z:0,y:0,yaw:0,pitch:0,down:true,u:0,dur:.3,ax:0,az:0,ayaw:0,timed:false});
 
 /* ----- walking and running: a foot that carries weight never moves ----- */
@@ -233,10 +234,10 @@ function build(){
   // ball
   ball=new T.Mesh(new T.IcosahedronGeometry(.11,4),new T.MeshStandardMaterial({map:canvasTexture(256,128,g=>{g.fillStyle='#fff';g.fillRect(0,0,256,128);g.fillStyle='#1b1e22';for(let y=0;y<4;y++)for(let x=0;x<6;x++){g.beginPath();g.arc(x*42.7+(y%2)*21,18+y*31,8.5,0,7);g.fill()}}),roughness:.45}));ball.castShadow=true;world.add(ball);
   ring=new T.Mesh(new T.RingGeometry(.52,.62,40),new T.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.85,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.03;world.add(ring);
-  aids=new T.Group();cones=new T.Group();you=label('YOU','#ffffff','#14201a',116);world.add(aids,cones,you);cam=new T.PerspectiveCamera(30,1.42,.5,420);
+  aids=new T.Group();cones=new T.Group();you=label('YOU','#ffffff','#14201a',116);world.add(aids,cones,you);cam=new T.PerspectiveCamera(30,1.42,.5,420);lens(30);
 }
 // The pitch and stadium for a match size. Lessons always use the full size.
-const mats={};let park=null,size3='';
+const mats={};let nearSide=[],park=null,size3='';
 const tile=(t,x,y)=>{const c=t.clone();c.repeat.set(x,y);c.needsUpdate=true;return c};
 function stage(L=105,W=68,GW=7.32){
   if(size3==L+'x'+W)return;size3=L+'x'+W;const l=L/2,w=W/2,k=W/68;
@@ -248,10 +249,11 @@ function stage(L=105,W=68,GW=7.32){
   const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(pts,3));lg.setAttribute('normal',new T.Float32BufferAttribute(pts.map((_,i)=>i%3==1?1:0),3));const lines=new T.Mesh(lg,new T.MeshStandardMaterial({color:'#f6faf4',roughness:1,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));lines.position.y=.012;lines.receiveShadow=true;park.add(lines);
   // stands with a crowd, and boards with our own words
   const crowd=mats.crowd??=canvasTexture(1024,512,g=>{g.fillStyle='#26332c';g.fillRect(0,0,1024,512);const col=['#ffd21f','#2857d9','#e8e2d4','#c7462f','#7a8c80','#e08a2c','#f4f6fb','#3d4f45'];for(let y=0;y<16;y++){g.fillStyle='#4d5a53';g.fillRect(0,y*32+27,1024,5);for(let x=0;x<48;x++){if(R()<.13)continue;const cx=x*21.3+6+R()*8,cy=y*32+9+R()*3;g.fillStyle=col[R()*8|0];g.beginPath();g.roundRect(cx-7,cy+4,14,17,4);g.fill();g.fillStyle=SKINS[R()*5|0];g.beginPath();g.arc(cx,cy,4.8,0,7);g.fill()}}});
-  const stand=(w,x,z,ry)=>{const g=new T.Group(),m=new T.Mesh(new T.PlaneGeometry(w,21),new T.MeshStandardMaterial({map:tile(crowd,w/26,1.7),color:'#aeb8b2',roughness:1}));m.rotation.x=-.95;m.position.set(0,7.2,-8.6);g.add(m);const roof=new T.Mesh(new T.BoxGeometry(w+3,.5,13),new T.MeshStandardMaterial({color:'#e9eef0',roughness:.8}));roof.position.set(0,17.5,-14);roof.rotation.x=.09;g.add(roof);const back=new T.Mesh(new T.PlaneGeometry(w,20),new T.MeshStandardMaterial({color:'#31443a'}));back.position.set(0,9,-18);g.add(back);g.position.set(x,0,z);g.rotation.y=ry;park.add(g)};
-  stand(L+13,0,-w-7,0);stand(W+8,l+9.5,0,-Math.PI/2);stand(W+8,-l-9.5,0,Math.PI/2);
+  const stand=(w,x,z,ry)=>{const g=new T.Group(),m=new T.Mesh(new T.PlaneGeometry(w,21),new T.MeshStandardMaterial({map:tile(crowd,w/26,1.7),color:'#aeb8b2',roughness:1}));m.rotation.x=-.95;m.position.set(0,7.2,-8.6);g.add(m);const roof=new T.Mesh(new T.BoxGeometry(w+3,.5,13),new T.MeshStandardMaterial({color:'#e9eef0',roughness:.8}));roof.position.set(0,17.5,-14);roof.rotation.x=.09;g.add(roof);const back=new T.Mesh(new T.PlaneGeometry(w,20),new T.MeshStandardMaterial({color:'#31443a'}));back.position.set(0,9,-18);g.add(back);g.position.set(x,0,z);g.rotation.y=ry;park.add(g);return g};
+  stand(L+13,0,-w-7,0);nearSide=[stand(L+13,0,w+7,Math.PI)]; // the TV camera is on this side, so there the stand is hidden
+  stand(W+8,l+9.5,0,-Math.PI/2);stand(W+8,-l-9.5,0,Math.PI/2);
   const words=mats.words??=canvasTexture(2048,64,g=>{g.fillStyle='#0b4f2a';g.fillRect(0,0,2048,64);g.font='700 46px "Barlow Condensed",sans-serif';g.textBaseline='middle';g.textAlign='center';['PASS AND MOVE','LOOK UP','PLAY TOGETHER','ENJOY THE GAME'].forEach((w,i)=>{g.fillStyle=i%2?'#ffd21f':'#fff';g.fillText(w,256+i*512,34)})}),board=w=>new T.MeshStandardMaterial({map:tile(words,w/33,1),roughness:.7});
-  for(const[n,x,z,r]of[[L+1,0,-w-4,0],[W+2,l+5,0,-Math.PI/2],[W+2,-l-5,0,Math.PI/2]]){const b=new T.Mesh(new T.PlaneGeometry(n,1),board(n));b.position.set(x,.5,z);b.rotation.y=r;park.add(b)}
+  for(const[n,x,z,r]of[[L+1,0,-w-4,0],[W+2,l+5,0,-Math.PI/2],[W+2,-l-5,0,Math.PI/2],[L+1,0,w+4,Math.PI]]){const b=new T.Mesh(new T.PlaneGeometry(n,1),board(n));b.position.set(x,.5,z);b.rotation.y=r;park.add(b);if(z>0)nearSide.push(b)}
 }
 function goal(s,l,w){
   const mat=new T.MeshStandardMaterial({color:'#ffffff',roughness:.4}),bar=(a,b,r=.06)=>{const d=b.clone().sub(a),m=new T.Mesh(new T.CylinderGeometry(r,r,d.length(),10),mat);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(Y,d.normalize());m.castShadow=true;park.add(m)},x=s*(l+.06),b=s*(l+2.1),h=2.5,back=s*(l+1.1);
@@ -286,9 +288,9 @@ function distance(pts,l){
 }
 const place3=d=>{const t=clamp((d-18)/40,0,1);return{x:-d*.12,y:d*mix(.36,.62,t),z:d*mix(.93,.78,t)}}; // the wider the picture, the higher the camera
 function aimCamera(dt,cut){
-  const quiz=!!scene.s.me,o=men[quiz&&scene.k==0?scene.s.me:B.owner]||men[plan.kicker]||men[plan.take],k=cut?1:1-Math.exp(-dt*2.6);let e,l,d=16;
-  if(closeUp&&o){const s=o.id[0]=='A'?1:-1;e=V(o.x-s*6.6,2.7,o.z+2.2);l=V(o.x+s*3,.75,mix(o.z,B.p.z,.4))}
-  else{
+  if(camera!='tv')return follow(dt,cut,scene.s.me,camera=='eyes');
+  const quiz=!!scene.s.me,k=cut?1:1-Math.exp(-dt*2.6);let e,l,d=16;
+  {
     // Decide: everybody who can matter, because a hidden player would make the question unfair. Lessons: who plays the ball, who moves, who is close, and our whole team when it defends.
     const f=plan.f,pts=[{x:B.p.x,z:B.p.z}];
     for(const id in men){const m=men[id],a=f.from.pos[id],c=f.pos[id],to={x:wx(c[0]),z:wz(c[1])},moved=Math.hypot(wx(a[0])-to.x,wz(a[1])-to.z),keeper=id.slice(1)=='1',main=id==B.owner||id==plan.kicker||id==plan.to||id==plan.take;
@@ -299,6 +301,9 @@ function aimCamera(dt,cut){
   }
   setCamera(e,l,k,d);
 }
+// fov: how wide the camera sees. Labels and ball keep their size on the screen.
+function lens(fov){if(cam.fov!=fov||!cam.zoomed){cam.fov=fov;cam.near=fov>50?.2:.5;cam.zoomed=Math.tan(fov*Math.PI/360)/Math.tan(Math.PI/12);cam.updateProjectionMatrix()}}
+function moveCamera(e,l,fov){lens(fov);eye.copy(e);look.copy(l);setCamera(e,l,1,fov>50?42:30)}
 function setCamera(e,l,k,d){
   eye.lerp(e,k);look.lerp(l,k);cam.position.copy(eye);cam.lookAt(look);
   const w=Math.ceil(clamp(d*.62,18,55)/6)*6,sc=sun.shadow.camera;if(sc.right!=w){Object.assign(sc,{left:-w,right:w,top:w,bottom:-w});sc.updateProjectionMatrix()}
@@ -311,7 +316,8 @@ export async function open(canvas){
   shown=null;size();
 }
 export function size(){if(!ren)return;const r=ren.domElement.getBoundingClientRect();if(!r.width)return;ren.setPixelRatio(Math.min(devicePixelRatio||1,[2,1.4,1][level]));ren.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix()}
-export function view(near){jump=closeUp!=near;closeUp=near}
+export function view(name){jump=jump||camera!=name;camera=name;if(name=='tv'){release();if(cam)lens(30)}}
+export{setWho,turn,followed};
 export const info=()=>({fps:Math.round(fps),level,B,men,plan,ren,cam});
 export function frame(dt,real){ // dt: lesson time that passed (0 when paused), real: clock time
   let cut=takeJump();
@@ -338,11 +344,12 @@ export function frame(dt,real){ // dt: lesson time that passed (0 when paused), 
   for(const id in men)pose(men[id]);
   ball.position.copy(B.p);const o=men[B.owner];ring.visible=!!o&&!(plan.kicked&&scene.t<plan.t1);if(o){ring.position.x=o.x;ring.position.z=o.z}
   aimCamera(real,cut);showBall();
-  const me=scene.s.me;for(const id in men)showLabel(men[id].tag,men[id],id[0]=='A'?.036:.028,!closeUp&&id!=me);if(men[me])showLabel(you,men[me],.044,true);else you.visible=false;paint(real);
+  const me=scene.s.me;for(const id in men)showLabel(men[id].tag,men[id],id[0]=='A'?.036:.028,id!=me&&(camera=='tv'||named(men[id])));if(men[me])showLabel(you,men[me],.044,camera=='tv');else you.visible=false;paint(real);
 }
-function showBall(){const big=clamp(cam.position.distanceTo(ball.position)/17,1,3.2);ball.scale.setScalar(big);ball.position.y+=.11*(big-1); // from far away the ball is drawn bigger, so it can be followed on a phone
+function showBall(){const big=clamp(cam.position.distanceTo(ball.position)*cam.zoomed/17,1,camera=='eyes'?2:3.2);ball.scale.setScalar(big);ball.position.y+=.11*(big-1); // from far away the ball is drawn bigger, so it can be followed on a phone
 }
 function paint(real){
+  for(const o of nearSide)o.visible=camera!='tv';
   ren.render(world,cam);
   if(real>0){fps=fps?mix(fps,1/real,.05):1/real;count++;slow+=real>.03?1:-1;slow=Math.max(0,slow);if(count>60&&slow>70&&level<2){level++;slow=0;if(level==2)ren.shadowMap.enabled=false,sun.castShadow=false;size()}}
 }
@@ -356,7 +363,7 @@ const takeJump=()=>{const j=jump;jump=false;return j};
 // A picture of the match. Returns true when the match is over and everything has been shown.
 export function match(dt,real){
   shown=null;for(const m of aids.children){m.geometry.dispose();m.material.dispose()}aids.clear();cones.clear();you.visible=false;stage(G.L,G.W,G.GW);
-  return matchFrame(dt,real,takeJump(),closeUp);
+  return matchFrame(dt,real,takeJump(),camera);
 }
 export const says=matchSays;
-export{V,clamp,mix,smooth,angle,men,B,ball,ring,cam,cast,side,placeMan,moveMan,kickLeg,apart,hold,carry,spin,pose,showBall,showLabel,setCamera,paint,ren};
+export{V,clamp,mix,smooth,angle,men,B,ball,ring,cam,cast,side,placeMan,moveMan,kickLeg,apart,hold,carry,spin,pose,showBall,showLabel,setCamera,moveCamera,paint,ren};

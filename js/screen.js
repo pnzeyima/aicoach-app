@@ -20,7 +20,6 @@ function ui(){viewName();$('play').textContent=playing?'Pause':(mode=='lesson'&&
 $('play').onclick=()=>{const r=$('play').textContent=='Replay';if(r){if(mode=='match')newMatch(G.c);else{scene.k=0;scene.t=0}}playing=r||!playing;ui();text();draw()};
 const go=d=>{if(!scene)return;scene.k=cl(scene.k+d,0,scene.frames.length-1);scene.t=0;playing=true;ui()};$('back').onclick=()=>go(-1);$('next').onclick=()=>go(1);
 $('speed').onclick=()=>{speed={1:2,2:4,4:.5,.5:1}[speed];$('speed').textContent=speed+'x'};
-$('view').onclick=nextView;
 
 /* ---------- TABS ---------- */
 let tab='ask';

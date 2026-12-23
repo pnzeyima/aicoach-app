@@ -28,6 +28,9 @@ header h1{font-size:22px;white-space:nowrap}#score{text-align:right;line-height:
 #cap{padding:8px 14px 2px;min-height:58px;font-weight:500;line-height:1.35}
 #ctl{padding:4px 10px 10px;gap:6px;flex-wrap:nowrap}
 #ctl button{background:transparent;color:#fff;border-color:#ffffff66;padding:6px 11px;white-space:nowrap}
+#ctl select,#follow select{background:var(--deep);color:#fff;border-color:#ffffff66;padding:6px 8px;min-width:0;min-height:44px}
+#ctl select{flex:1 1 90px;width:90px}#follow select{flex:0 1 190px}#follow{padding:0 10px 10px;gap:10px;flex-wrap:nowrap;font-size:14px}
+#cv3.turn{touch-action:pan-y;cursor:grab}
 #ctl #play{background:var(--sun);color:#161616;border-color:var(--sun);min-width:74px}
 #side{flex:1;display:flex;flex-direction:column;min-height:0}
 nav{display:flex;border-bottom:1px solid var(--line);flex:none}
