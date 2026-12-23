@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<header><h1>Football AI coach</h1><div id="score" aria-live="polite"></div></header>
+<header><h1>Football AI coach</h1><div id="score" aria-live="polite"></div><button id="me" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.500-7 8-7s8 2.500 8 7"/></svg></button></header>
 <div id="app">
 <div id="stage">
   <canvas id="cv" role="img" aria-label="Animated football pitch"></canvas>
@@ -32,7 +32,7 @@
 <section id="p-ask">
   <div id="chat"></div>
   <div id="chips" class="row"></div>
-  <form id="askf"><textarea id="q" rows="1" aria-label="Ask the coach" placeholder="Ask, or describe a problem"></textarea><button class="go" id="send">Ask</button></form>
+  <form id="askf"><textarea id="q" rows="1" aria-label="Ask the coach" maxlength="3000" placeholder="Ask, or describe a problem"></textarea><button class="go" id="send">Ask</button></form>
 </section>
 <section id="p-learn" hidden>
   <h2>Watch, then copy</h2><p class="mute">Yellow is your team and attacks to the right. Tap a lesson and step through it.</p>
@@ -59,7 +59,7 @@
   <div id="advice" class="box" hidden></div><div id="stats"></div>
 </section>
 <section id="p-train" hidden>
-  <h2>Today's session</h2>
+  <h2 id="t-who">Today's session</h2>
   <div class="grid">
     <label>Player's age<input id="t-age" type="number" min="4" max="60" value="10"></label>
     <label>Minutes available<input id="t-min" type="number" min="15" max="120" step="5" value="45"></label>
@@ -77,10 +77,13 @@
   <label class="row" style="min-height:44px"><input type="checkbox" id="s-auto" style="width:22px;min-height:22px"> Study one topic each day when I open the app</label>
   <div id="s-msg" role="status" class="mute"></div><div id="notes"></div>
 </section>
+<section id="p-account" hidden></section>
 </div></div></div>
 
 <script src="js/base.js"></script>
 <script src="js/brain.js"></script>
+<script src="js/server-settings.js"></script>
+<script src="js/server.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/lessons.js"></script>
 <script src="js/situations.js"></script>
@@ -95,6 +98,7 @@
 <script src="js/decide.js"></script>
 <script src="js/plan-tab.js"></script>
 <script src="js/coach.js"></script>
+<script src="js/account.js"></script>
 <script src="js/start.js"></script>
 </body>
 </html>

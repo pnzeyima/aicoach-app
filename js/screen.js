@@ -16,14 +16,14 @@ function text(){
 }
 function stats(){const s=G.st,row=(n,a,b,u='')=>`<div class="stat"><em>${n}</em><span>${a}${u}</span><i><u style="width:${a+b?a/(a+b)*100:50}%"></u></i><span>${b}${u}</span></div>`,p=Math.round(s.pos[0]/(s.pos[0]+s.pos[1])*100);
   $('stats').innerHTML=row('Possession',p,100-p,'%')+row('Shots',...s.shots)+row('Shots on target',...s.on)+row('Passes completed',...s.ok)+row('Ball won back',...s.win)}
-function ui(){viewName();$('play').textContent=playing?'Pause':(mode=='lesson'&&scene&&scene.k==scene.frames.length-1&&scene.t>=scene.frames[scene.k].sec)||(mode=='match'&&G?.done)?'Replay':'Play';$('back').hidden=$('next').hidden=mode=='match';for(const b of['play','back','next'])$(b).disabled=mode=='lesson'&&!!scene?.s.freeze;document.querySelectorAll('.item').forEach(b=>b.setAttribute('aria-pressed',mode=='lesson'&&scene?.s===LESSONS[b.dataset.l]))}
+function ui(){viewName();$('play').textContent=playing?'Pause':(mode=='lesson'&&scene&&scene.k==scene.frames.length-1&&scene.t>=scene.frames[scene.k].sec)||(mode=='match'&&G?.done)?'Replay':'Play';$('back').hidden=$('next').hidden=mode=='match';for(const b of['play','back','next'])$(b).disabled=mode=='lesson'&&!!scene?.s.freeze;document.querySelectorAll('#lessons .item').forEach(b=>b.setAttribute('aria-pressed',mode=='lesson'&&scene?.s===LESSONS[b.dataset.l]))}
 $('play').onclick=()=>{const r=$('play').textContent=='Replay';if(r){if(mode=='match')begin(G.c);else{scene.k=0;scene.t=0}}playing=r||!playing;ui();text();draw()};
 const go=d=>{if(!scene)return;scene.k=cl(scene.k+d,0,scene.frames.length-1);scene.t=0;playing=true;ui()};$('back').onclick=()=>go(-1);$('next').onclick=()=>go(1);
 $('speed').onclick=()=>{speed={1:2,2:4,4:.5,.5:1}[speed];$('speed').textContent=speed+'x'};
 
 /* ---------- TABS ---------- */
 let tab='ask';
-function show(t){tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==t));document.querySelectorAll('#panes>section').forEach(s=>s.hidden=s.id!='p-'+t);$('panes').scrollTop=t=='ask'?1e6:0;if(t=='match'&&G){mode='match';stats();ui();text()}}
+function show(t){tab=t;$('app').classList.toggle('form',t=='account');document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==t));document.querySelectorAll('#panes>section').forEach(s=>s.hidden=s.id!='p-'+t);$('panes').scrollTop=t=='ask'?1e6:0;if(t=='match'&&G){mode='match';stats();ui();text()}}
 $('tabs').onclick=e=>{const t=e.target.dataset.t;if(t)show(t)};
 $('lessons').innerHTML=LESSONS.map((l,i)=>`<button class="item" data-l="${i}"><b>${esc(l.title)}</b>${esc(l.about)}</button>`).join('');
 $('lessons').onclick=e=>{const b=e.target.closest('.item');if(b)loadScene(LESSONS[b.dataset.l])};

@@ -1,6 +1,6 @@
 /* ---------- DRAWING ---------- */
 const cv=$('cv'),g=cv.getContext('2d');let cw=0,ch=0,cam=52,crowd=null;
-const roObj=new ResizeObserver(()=>{const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);cw=r.width;ch=r.height;cv.width=cw*d;cv.height=ch*d;g.setTransform(d,0,0,d,0,0);crowd=null;draw()});roObj.observe(cv);
+const roObj=new ResizeObserver(()=>{const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);if(!r.width)return;cw=r.width;ch=r.height;cv.width=cw*d;cv.height=ch*d;g.setTransform(d,0,0,d,0,0);crowd=null;draw()});roObj.observe(cv);
 let L=105,W=68,GW=7.32,ppm=8;
 function pr(x,y){if(board){const s=Math.min((cw-20)/(L+4),(ch-14)/(W+2));return[cw/2+(x-L/2)*s,ch/2+(y-W/2)*s,s]}
   const k=1/(1+(1-y/W)*.62),k0=1/1.62;return[cw/2+(x-cam)*ppm*k,ch*(.23+.72*(k-k0)/(1-k0)),ppm*k]}

@@ -2,7 +2,7 @@
    run-up -> freeze and countdown -> choice -> the pitch plays the result. Results stay on this phone. */
 const ROUND=5,LABEL={pass:'Pass',dribble:'Dribble',shoot:'Shoot',hold:'Hold the ball'},VERDICT=['Not this time','That can work','Best choice!'];
 let D=null; // running round: {list,i,phase:'lead'|'ask'|'done',s,left,ms,limit,res}
-let decided=ls.get('decide',[]); // {id,type,q,ms}; q: 2 best, 1 can work, 0 not, and ms is missing after a time-out
+let decided=ls.get(my('decide'),[]); // {id,type,q,ms}; q: 2 best, 1 can work, 0 not, and ms is missing after a time-out
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const btn=(text,fn,cls)=>{const b=el('button',text,cls);b.onclick=fn;return b};
 const secs=ms=>(ms/1000).toFixed(1)+' s';
@@ -16,6 +16,7 @@ function decideStats(){
 const weakest=()=>decideStats().filter(s=>s.n>=3&&s.score<.8).sort((a,b)=>a.score-b.score)[0]||null;
 function showHelp(t){loadScene(t.drill?DRILLS[t.drill]:LESSONS.find(l=>l.title==t.lesson));$('panes').scrollTop=0}
 
+function useDecide(){decided=ls.get(my('decide'),[]);decideHome()} // another player was chosen
 function decideHome(){
   D=null;const p=$('p-decide'),lv=el('div');
   p.replaceChildren(el('h2','What would you do?'),el('p','The match freezes. You are the player marked YOU. Choose before the time runs out.','mute'),lv);
@@ -60,7 +61,7 @@ function tickDecide(dt){
 function answer(k){
   if(D?.phase!='ask')return;
   const q=D.list[D.i],best=CHOICES.find(c=>q[c].q==2),r={id:q.id,type:q.type,q:k?q[k].q:0};if(k)r.ms=Math.round(D.ms);
-  decided.push(r);decided=decided.slice(-300);ls.set('decide',decided);D.res.push(r);D.phase='done';
+  decided.push(r);decided=decided.slice(-300);ls.set(my('decide'),decided);D.res.push(r);D.phase='done';
   playChoice(q,k||best);
   const p=$('p-decide'),others=el('div',null,'row'),say=el('div',null,'box v'+r.q);
   say.append(el('h3',k?VERDICT[r.q]:'Time is up'),el('p',k?`${LABEL[k]}: ${q[k].steps.map(s=>s.say).join(' ')}`:`Here is the best choice. ${LABEL[best]}: ${q[best].steps.map(s=>s.say).join(' ')}`));say.setAttribute('role','status');
