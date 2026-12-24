@@ -1,6 +1,6 @@
 /* ---------- LESSONS: x runs 0-100 towards the goal we attack, y 0-100 from far to near touchline ---------- */
 const pl=s=>s.split(' ').map(p=>{const[n,x,y]=p.split(/[:,]/).map(Number);return[n,x,y]});
-const st=(say,ball,moves,sec=3)=>({say,ball,sec,moves:(moves||'').split(' ').filter(Boolean).map(m=>{const[p,x,y]=m.split(/[:,]/);return{p,x:+x,y:+y}})});
+const st=(say,ball,moves,sec=3)=>({say,ball,sec,moves:(moves||'').split(' ').filter(Boolean).map(m=>{const[p,x,y]=m.split(/[:,~^]/),o={p,x:+x,y:+y};if(m.endsWith('~'))o.do='weave';if(m.endsWith('^'))o.do='feint';return o})});
 const LESSONS=[
 {title:'Give and go',about:'Two players beat one defender. The first skill of team football.',you:pl('8:52,55 9:68,42'),them:pl('4:62,52 5:80,46 1:97,50'),ball:'A8',steps:[
  st('8 dribbles straight at the defender. Make him choose: you or the pass.','A8','A8:58,55 B4:62,54'),
@@ -53,9 +53,9 @@ const LESSONS=[
 ];
 // size: how much smaller the drill is in reality than on the board. The 3D view uses it.
 const DRILLS={
- dribble:{title:'Cone slalom',size:0.3,you:pl('10:22,50'),them:[],cones:[[32,50],[40,50],[48,50],[56,50],[64,50]],ball:'A10',steps:[st('Small touches. Touch the ball with every step.','A10','A10:32,60',1.3),st('Outside of the foot to cut the other way.','A10','A10:40,40',1.2),st('Eyes up between the cones.','A10','A10:48,60',1.2),st('Bend your knees and stay low.','A10','A10:56,40',1.2),st('Past the last cone, push it ahead and sprint.','A10','A10:86,50',1.8)]},
+ dribble:{title:'Cone slalom',size:0.2,you:pl('10:22,50'),them:[],cones:[[32,50],[40,50],[48,50],[56,50],[64,50],[72,50]],ball:'A10',steps:[st('Small touches, one with every step. Go around each cone, the ball close to your foot.','A10','A10:80,50~',6),st('Past the last cone, push the ball ahead and sprint.','A10','A10:100,50',1.8),st('Turn with the sole of your foot and come back.','A10','A10:80,50',2.5),st('Again, now with the other foot. Bend your knees and lift your eyes between the cones.','A10','A10:22,50~',6)]},
  passing:{title:'Pass and follow triangle',size:0.35,you:pl('6:30,70 8:50,25 10:70,70'),them:[],cones:[[30,74],[50,20],[70,74]],ball:'A6',steps:[st('Inside of the foot, ankle locked, pass to 8.','A8','',1.3),st('Follow your pass. 8 opens his body and plays to 10.','A10','A6:46,30',1.3),st('Everybody moves after passing.','A6','A8:67,64 A6:49,28',1.4),st('Change direction and use the weaker foot.','A8','A10:46,34',1.4)]},
- touch:{title:'First touch through the gate',size:0.5,you:pl('8:30,50 10:60,50'),them:pl('6:70,50'),cones:[[62,30],[68,30],[62,70],[68,70]],ball:'A8',steps:[st('Before the ball comes, look over both shoulders.','A8','A10:58,50',1.4),st('The pass arrives. The defender closes from behind.','A10','A10:56,50 B6:62,50',1.4),st('First touch goes away from him, through a gate.','A10','A10:66,72 B6:62,56',1.4),st('Second touch: accelerate.','A10','A10:84,74 B6:70,66',1.4)]},
+ touch:{title:'First touch through the gate',size:0.35,you:pl('8:30,50 10:60,50'),them:pl('6:70,50'),cones:[[62,30],[68,30],[62,70],[68,70]],ball:'A8',steps:[st('Before the ball comes, look over both shoulders.','A8','A10:58,50',1.4),st('The pass arrives. The defender closes from behind.','A10','A10:56,50 B6:62,50',1.4),st('First touch goes away from him, through a gate.','A10','A10:66,72 B6:62,56',1.4),st('Second touch: accelerate.','A10','A10:84,74 B6:70,66',1.4)]},
  shoot:{title:'Turn and finish',you:pl('9:70,50 8:55,60'),them:pl('1:97,50'),cones:[[76,42]],ball:'A8',steps:[st('Check away, then come to meet the ball.','A9','A9:68,52',1.5),st('Turn across your body in one movement.','A9','A9:78,46',1.4),st('Standing foot beside the ball, head over it, aim low for the corner.',[100,54],'A9:84,46 B1:96,49',1.1)]},
  defend:{title:'One against one',size:0.5,you:pl('4:62,50'),them:pl('11:40,50'),cones:[[30,30],[30,70],[80,30],[80,70]],ball:'B11',steps:[st('Close the distance fast, then slow down before you arrive.','B11','A4:50,50 B11:43,50',1.6),st('Side-on and low. Show him to one side.','B11','A4:54,56 B11:50,60',1.6),st('Be patient. Watch the ball, not his feet.','B11','A4:61,62 B11:57,66',1.6),st('He takes a big touch: now step in and win it.','A4','A4:62,65 B11:60,68',1.1)]},
  speed:{title:'Sprint with the ball',size:0.28,you:pl('7:15,40 11:15,60'),them:[],cones:[[15,34],[15,66],[45,34],[45,66],[80,34],[80,66]],ball:'A7',steps:[st('Start with short fast steps, leaning forward.','A7','A7:45,40 A11:45,60',1.9),st('Longer touches in open space, using the laces.','A7','A7:80,40 A11:80,60',1.9),st('Walk back. Full recovery makes the next sprint fast.','A7','A7:50,40 A11:50,60',6)]},
@@ -91,9 +91,24 @@ none:{
 const STAGES=[[6,'Fall in love with the ball','Play games and tag. Every child has a ball. No positions, no lectures.'],[9,'Master the ball','Hundreds of touches with both feet. Dribble a lot, copy tricks, try every position.'],[12,'Golden years for skill','Technique under light pressure, small games, simple decisions. Keep other sports too.'],[15,'Understand the game','Tactics and positions begin. Growth spurts can upset coordination, so lower the load when that happens.'],[18,'Prepare to perform','Position detail, strength taught by a qualified coach, match analysis and good sleep habits.'],[99,'Sharpen and maintain','Match-speed work, strength, recovery and tactical detail.']];
 
 /* ---------- CHECKING SCENES FROM AI ---------- */
+// The coach gives small exercises in real metres: area [length, width], and every place in metres from the far left corner. Here they become pitch numbers with a real size.
+function fromMetres(o){
+  const[a,b]=Array.isArray(o.area)?o.area.map(Number):[];if(!(a>=4&&a<=70&&b>=3&&b<=50))return o;
+  const size=Math.round(cl(Math.max(a/1.05,b/.68)/94,.04,1)*1000)/1000,x=v=>Math.round((50+(v-a/2)/1.05/size)*100)/100,y=v=>Math.round((50+(v-b/2)/.68/size)*100)/100,xy=p=>Array.isArray(p)?[x(+p[0]),y(+p[1])]:p,team=l=>Array.isArray(l)?l.map(p=>Array.isArray(p)?[p[0],x(+p[1]),y(+p[2])]:[]):l;
+  return{...o,size,you:team(o.you),them:team(o.them),cones:Array.isArray(o.cones)?o.cones.map(xy):[],ball:xy(o.ball),steps:Array.isArray(o.steps)?o.steps.map(s=>s&&({...s,ball:xy(s.ball),moves:Array.isArray(s.moves)?s.moves.map(m=>m&&({...m,x:x(+m.x),y:y(+m.y),...(Array.isArray(m.via)&&{via:m.via.map(xy)})})):[]})):o.steps};
+}
+// A slalom that was drawn on the whole pitch has metres of empty grass between the cones. Make it as small as a real one.
+function coneSize(cones,men,steps){
+  if(cones.length<3||men.length>6||men.some(p=>p[0]==1)||steps.some(s=>Array.isArray(s.ball)))return 1;
+  const gaps=cones.map((c,i)=>Math.min(...cones.filter((_,j)=>j!=i).map(d=>hyp((c[0]-d[0])*1.05,(c[1]-d[1])*.68)))).sort((a,b)=>a-b),gap=gaps[gaps.length>>1],line=cones.every(c=>Math.abs(c[1]-cones[0][1])<4)||cones.every(c=>Math.abs(c[0]-cones[0][0])<3);
+  return line&&gap>2.6?Math.round(1.7/gap*100)/100:1;
+}
 function clean(o){
+  o=fromMetres(o);
   const n=v=>cl(Number(v)||0,0,100),team=a=>{const s=new Set();return(Array.isArray(a)?a:[]).slice(0,11).map(p=>[Math.round(+p[0])||0,n(p[1]),n(p[2])]).filter(p=>p[0]>0&&p[0]<100&&!s.has(p[0])&&s.add(p[0]))};
   const you=team(o.you),them=team(o.them),ids=new Set([...you.map(p=>'A'+p[0]),...them.map(p=>'B'+p[0])]),bl=b=>Array.isArray(b)&&b.length==2?[n(b[0]),n(b[1])]:ids.has(b)?b:undefined;
-  const steps=(Array.isArray(o.steps)?o.steps:[]).slice(0,8).map(s=>({say:String(s.say||'').slice(0,220),sec:cl(+s.sec||2.5,1,6),ball:bl(s.ball),moves:(Array.isArray(s.moves)?s.moves:[]).filter(m=>m&&ids.has(m.p)).map(m=>({p:m.p,x:n(m.x),y:n(m.y)}))}));
-  if(!you.length||!steps.length)throw 0;return{title:String(o.title||'Coach’s idea').slice(0,30),you,them,cones:(Array.isArray(o.cones)?o.cones:[]).slice(0,20).map(c=>[n(c[0]),n(c[1])]),ball:bl(o.ball)||'A'+you[0][0],steps};
+  const steps=(Array.isArray(o.steps)?o.steps:[]).slice(0,8).map(s=>({say:String(s.say||'').slice(0,220),sec:cl(+s.sec||2.5,1,10),ball:bl(s.ball),moves:(Array.isArray(s.moves)?s.moves:[]).filter(m=>m&&ids.has(m.p)).map(m=>{const via=(Array.isArray(m.via)?m.via:[]).filter(Array.isArray).slice(0,12).map(v=>[n(v[0]),n(v[1])]);return{p:m.p,x:n(m.x),y:n(m.y),...(['weave','feint'].includes(m.do)&&{do:m.do}),...(via.length&&{via})}})}));
+  if(!you.length||!steps.length)throw 0;
+  const cones=(Array.isArray(o.cones)?o.cones:[]).filter(Array.isArray).slice(0,20).map(c=>[n(c[0]),n(c[1])]);o={...o,size:o.size||coneSize(cones,you.concat(them),steps)};
+  return{title:String(o.title||'Coach’s idea').slice(0,30),you,them,cones,ball:bl(o.ball)||'A'+you[0][0],steps,...(o.size>0&&o.size<1&&{size:cl(+o.size,.04,1)})};
 }

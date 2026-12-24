@@ -72,7 +72,8 @@ function lift(f,dur,timed){Object.assign(f,{down:false,u:0,dur,ax:f.x,az:f.z,aya
 function moveMan(m,x,z,yaw,dt,kick,soon){ // soon(s): where the body will be in s seconds, so a foot lands under it
   if(dt<=0)return;
   const vx=(x-m.x)/dt,vz=(z-m.z)/dt,v0=m.v;m.vx=vx;m.vz=vz;m.v=Math.hypot(vx,vz);m.acc=mix(m.acc,clamp((m.v-v0)/dt,-9,9),1-Math.exp(-dt*7));m.x=x;m.z=z;
-  m.yaw+=clamp(angle(yaw-m.yaw)*(1-Math.exp(-dt*9)),-7*dt,7*dt);m.breath+=dt;
+  const yaw0=m.yaw;m.yaw+=clamp(angle(yaw-m.yaw)*(1-Math.exp(-dt*9)),-7*dt,7*dt);m.breath+=dt;
+  m.bank=mix(m.bank||0,clamp(-m.v*(m.yaw-yaw0)/dt/9.8,-.38,.38),1-Math.exp(-dt*8)); // the body leans into a turn
   const v=m.v,len=Math.min(.7+.45*v,.3+.75*v),duty=clamp(.85/len,.2,.64),behind=Math.max(...m.feet.map(f=>f.down&&v>.1?((x-f.x)*vx+(z-f.z)*vz)/v:0)),cad=v/len*(1+Math.max(0,behind-.42)*6)+Math.max(0,behind-.26)*clamp(3.2-v,0,2)*3.5; // a foot left behind hurries up
   if(v>.55&&!m.run){m.run=true;m.ph=m.feet[0].down&&(!m.feet[1].down||(m.feet[0].x-x)*vx+(m.feet[0].z-z)*vz<(m.feet[1].x-x)*vx+(m.feet[1].z-z)*vz)?duty:duty+.5;
     const i=m.feet.findIndex(f=>!f.down);if(i>=0&&!(kick&&kick.own(m.feet[i]))){m.ph=(i?duty+.5:duty)%1;lift(m.feet[i],1,false);const o=m.feet[1-i];if(!o.down){o.down=true;o.y=0}}} // already in the air: this foot makes the first step
@@ -110,7 +111,7 @@ function pose(m,t){
   const up=m.cheer||0,over=m.over||0,ahead=m.feet.map(k=>clamp((k.x-m.x)*f.x+(k.z-m.z)*f.z,-.75,.75)),tw=(ahead[1]-ahead[0])*.22*Math.min(1,v); // + when the left foot is in front
   const lean=clamp(v*.03+m.acc*.022+(m.lean||0),-.22,.42)*(1-dw)-.6*(m.slide||0);
   const rot=(l,y,r=0)=>yaw.clone().multiply(Q().setFromAxisAngle(Y,y)).multiply(Q().setFromAxisAngle(X,l)).multiply(Q().setFromAxisAngle(Z,r));
-  const qp=rot(lean*.35,-tw),qs=rot(lean*.75,0),qc=rot(lean,tw*1.2);
+  const bank0=(m.bank||0)*(1-dw)*.6,qp=rot(lean*.35,-tw,bank0),bank=(m.bank||0)*(1-dw),qs=rot(lean*.75,0,bank),qc=rot(lean,tw*1.2,bank);
   // how high the hips can be: as high as the standing legs allow
   const feet=m.feet.map(k=>{const n=k.s>0?'L':'R',q=Q().setFromAxisAngle(Y,k.yaw).multiply(Q().setFromAxisAngle(X,k.pitch)),toe=J['toe'+n],a=J['foot'+n].clone().sub(toe).applyQuaternion(q).add(V(k.x,toe.y+k.y,k.z));return{n,k,q,a}});
   const L1=J.thighL.distanceTo(J.shinL),L2=J.shinL.distanceTo(J.footL),max=(L1+L2)*.992,centre=V(m.x,0,m.z).addScaledVector(f,-lean*.12*(1-(m.slide||0)));
@@ -137,10 +138,9 @@ function pose(m,t){
 }
 
 /* ----- the plan of one lesson step: who runs where, and when the ball leaves the foot ----- */
-const glide=(u,a=.3)=>{u=clamp(u,0,1);const p=1/(1-a);return u<a?p*u*u/(2*a):u>1-a?1-p*(1-u)**2/(2*a):p*(u-a/2)}; // speed up, run, slow down
 function route(id,t){
-  const f=plan.f,a=f.from.pos[id],c=f.pos[id],ax=wx(a[0]),az=wz(a[1]),w=plan.kicker==id&&!plan.hard?plan.t0:0,s=glide((t-w)/(plan.T-w));
-  return{x:ax+(wx(c[0])-ax)*s,z:az+(wz(c[1])-az)*s};
+  const w=plan.kicker==id&&!plan.hard?plan.t0:0,[x,y]=wayAt(plan.f,id,(t-w)/(plan.T-w),S.k); // js/ways.js, the same way as in the drawing
+  return{x:wx(x),z:wz(y)};
 }
 const isId=b=>typeof b=='string'&&!!men[b];
 function makePlan(f){
@@ -311,9 +311,16 @@ function ribbon(a,b,color,dash,w){
   if(dash)for(let l=.4;l<end;l+=1.1)q(l,Math.min(end,l+.65));else q(.4,end);p.push(...at(end,.38),...at(d,0),...at(end,-.38));
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));const m=new T.Mesh(g,new T.MeshBasicMaterial({color,transparent:true,opacity:.8,side:T.DoubleSide,depthWrite:false}));m.position.y=.025;aids.add(m);
 }
+// The same for a curved way: a dash every half metre, and an arrow at the end.
+function track(w,P,color){
+  const M=metres(S.k),n=Math.ceil(w.far/.55),at=i=>P(M.back(w.P[Math.round(i/n*(w.P.length-1))])),p=[];let ux=1,uz=0,e;
+  for(let i=0;i<n;i++){const a=at(i),b=at(i+1),d=Math.hypot(b.x-a.x,b.z-a.z)||1;ux=(b.x-a.x)/d;uz=(b.z-a.z)/d;e=b;const r=.045,k=.62,c={x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k};if(i<n-1)p.push(a.x-uz*r,0,a.z+ux*r,c.x-uz*r,0,c.z+ux*r,c.x+uz*r,0,c.z-ux*r,a.x-uz*r,0,a.z+ux*r,c.x+uz*r,0,c.z-ux*r,a.x+uz*r,0,a.z-ux*r)}
+  p.push(e.x-ux*.4-uz*.2,0,e.z-uz*.4+ux*.2,e.x,0,e.z,e.x-ux*.4+uz*.2,0,e.z-uz*.4-ux*.2);
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));const m=new T.Mesh(g,new T.MeshBasicMaterial({color,transparent:true,opacity:.8,side:T.DoubleSide,depthWrite:false}));m.position.y=.025;aids.add(m);
+}
 function drawAids(f){
   for(const m of aids.children){m.geometry.dispose();m.material.dispose()}aids.clear();const P=a=>({x:wx(a[0]),z:wz(a[1])});
-  for(const id in f.pos){const a=P(f.from.pos[id]),b=P(f.pos[id]);if(Math.hypot(a.x-b.x,a.z-b.z)>2)ribbon(a,b,id[0]=='A'?'#ffe878':'#bcd3ff',true,.09)}
+  for(const id in f.pos){const a=P(f.from.pos[id]),b=P(f.pos[id]);const w=f.ways?.[id],col=id[0]=='A'?'#ffe878':'#bcd3ff';if(w&&w.far>1){track(w,P,col)}else if(Math.hypot(a.x-b.x,a.z-b.z)>2)ribbon(a,b,col,true,.09)}
   const at=f.from.ball,a=isId(at)?P(f.from.pos[at]):P(at);if(plan.kicker)ribbon(a,plan.end,'#ffffff',false,.13);
 }
 
@@ -366,8 +373,7 @@ export const info=()=>({fps:Math.round(grade.fps),level:grade.level,grade,B,men,
 export function frame(dt,real){ // dt: lesson time that passed (0 when paused), real: clock time
   let cut=takeJump();
   if(shown!=scene.s){
-    const s=scene.s,all=[...s.you,...s.them,...(s.cones||[]).map(c=>[0,...c])],mid=i=>(Math.min(...all.map(p=>p[i]))+Math.max(...all.map(p=>p[i])))/2,size=s.size||1,old=S;
-    S=size==1?{k:1,x:50,y:50}:{k:size,x:mid(1),y:mid(2)};
+    const s=scene.s,old=S;S=scene.S;
     const ids=scene.P.map(p=>p.id),same=shown&&old.k==S.k&&old.x==S.x&&old.y==S.y&&ids.length==Object.keys(men).length&&ids.every(i=>men[i]);
     stage();if(!same){cast(ids);cut=true}
     for(const c of cones.children)c.geometry.dispose();cones.clear();for(const[x,y]of s.cones||[]){const c=new T.Mesh(new T.ConeGeometry(.17,.42,16),coneSkin);c.position.set(wx(x),.21,wz(y));c.castShadow=true;cones.add(c)}
