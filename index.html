@@ -22,7 +22,7 @@
   <div id="note3" role="status" hidden>3D does not work on this phone. The drawing still shows everything.</div>
   <div id="cap" aria-live="polite">Loading the pitch…</div>
   <div id="ctl" class="row">
-    <button id="play">Pause</button><button id="back" aria-label="Previous step">Back</button><button id="next" aria-label="Next step">Next</button><button id="speed" aria-label="Playback speed">1x</button><select id="view" aria-label="View"></select>
+    <button id="play">Pause</button><button id="back" aria-label="Previous step"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button id="next" aria-label="Next step"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><button id="speed" aria-label="Playback speed">1x</button><select id="view" aria-label="View"></select>
   </div>
   <div id="follow" class="row" hidden><select id="who" aria-label="Which player"></select><span>Drag the picture to look around</span></div>
 </div>
@@ -65,8 +65,8 @@
   <label class="row" style="min-height:44px"><input type="checkbox" id="pb-on" style="width:22px;min-height:22px"> Compare with a second plan</label>
   <div class="grid" id="pb" hidden><label>Second formation<select id="pb-f"></select></label><label>Second style<select id="pb-s"></select></label></div>
   </details>
-  <div class="row pre"><button class="go" id="m-go">Kick off</button><button id="m-back" hidden>Back to the match</button><button id="m-test">Test my plan</button></div>
-  <div class="row"><button id="m-new" class="post">Change the match</button><button id="m-ask" class="post">Ask coach about this match</button></div>
+  <div class="row acts pre"><button class="go" id="m-go">Kick off</button><button id="m-back" hidden>Back to the match</button><button id="m-test">Test my plan</button></div>
+  <div class="row acts"><button id="m-new" class="post">Change the match</button><button id="m-ask" class="post">Ask the coach</button></div>
   <p class="mute pre">“Test my plan” plays 200 matches quickly and shows what usually happens.</p><p class="mute post">Change a formation or style and the team reacts at once.</p>
   <div id="plan-out"></div>
   <div id="advice" class="box" hidden></div><div id="stats"></div>

@@ -82,7 +82,7 @@ function running(){
     if(c.goal)next.append(el('p','In goal: '+nameOf(c.goal),'plan'));for(const[k,l]of[['Off',c.off],['On',c.on]])if(l.length)next.append(el('p',`${k}: ${names(l)}`,'plan'));
     day.beat.push(()=>{const left=c.at-DAY.clock(m,T()),due=!pause&&left<=0;title.textContent=pause?'Change before you start':due?'Change now':'Next change in '+mmss(left+999);next.classList.toggle('due',due||pause);if(due&&m.from!=null&&day.told!=m.part+':'+c.i){day.told=m.part+':'+c.i;navigator.vibrate?.([300,150,300])}});
     // the change is worked out again at the moment of the tap, from the real minutes
-    next.append(box('row',btn(pause?'Make this change':'Changed',doDay(m=>{const n=Date.now(),k=DAY.future(m,n).list[0];DAY.change(m,k&&k.i==c.i&&k.part==c.part?k:c,n)}),'go'),btn('Skip this one',doDay(m=>DAY.skip(m,c)))));
+    next.append(box('row acts',btn(pause?'Make this change':'Changed',doDay(m=>{const n=Date.now(),k=DAY.future(m,n).list[0];DAY.change(m,k&&k.i==c.i&&k.part==c.part?k:c,n)}),'go'),btn('Skip this one',doDay(m=>DAY.skip(m,c)))));
   }else title.textContent=pause?'No change needed':`No more changes in this ${m.parts==2?'half':'part'}`;
   if(!pause&&F.list.length>1)next.append(planList(m,F.list.slice(mine?1:0)));
   const ctl=box('row');
@@ -96,7 +96,7 @@ function running(){
   if(!pause){const plus=btn('I started late: add 1 minute',doDay(m=>{m.acc+=DAY.MIN}));more.append(box('row',plus))}
   more.append(box('row',sure('End the whole match','Tap again to end it',doDay(m=>{while(m.phase!='done')endPart(m)}))));
   const label=id=>mins(DAY.played(m,id,T()))+' min';
-  return[head,ctl,next,box('box',act1,dayPitch(m,label)),...(m.out.length?[el('p',`Cannot play on: ${names(m.out)}`,'mute')]:[]),more,el('p','Keep this page open: the phone buzzes when it is time to change. If you close the app, the clock goes on.','mute')];
+  return[box('clockbox',head,ctl),next,box('box',act1,dayPitch(m,label)),...(m.out.length?[el('p',`Cannot play on: ${names(m.out)}`,'mute')]:[]),more,el('p','Keep this page open: the phone buzzes when it is time to change. If you close the app, the clock goes on.','mute')];
 }
 function endPart(m){DAY.end(m,Date.now());if(m.phase=='done'){const t=m.parts*m.len;team.last=Object.fromEntries(Object.entries(m.ms).map(([k,v])=>[k,v/t]))}}
 

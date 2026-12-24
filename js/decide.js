@@ -12,6 +12,8 @@ function decideStats(){
   return Object.entries(TYPES).map(([k,t])=>{const a=decided.filter(d=>d.type==k).slice(-12),m=a.filter(d=>d.ms!=null);
     return{k,t,n:a.length,best:a.filter(d=>d.q==2).length,score:a.length?a.reduce((s,d)=>s+d.q,0)/a.length/2:null,ms:m.length?m.reduce((s,d)=>s+d.ms,0)/m.length:null}});
 }
+// A bar that shows how many of all are good, and one mark for each answer of a round.
+const bar=(a,n)=>{const o=el('span',null,'bar'),i=el('i');i.style.width=(n?a/n*100:0)+'%';o.append(i);return o},marks=res=>{const m=el('div',null,'marks');for(const r of res)m.append(el('span',['✕','OK','✓'][r.q],'m'+r.q));m.setAttribute('aria-hidden','true');return m};
 // The type to work on: at least 3 answers and not yet good. null if there is none.
 const weakest=()=>decideStats().filter(s=>s.n>=3&&s.score<.8).sort((a,b)=>a.score-b.score)[0]||null;
 function showHelp(t){loadScene(t.drill?DRILLS[t.drill]:LESSONS.find(l=>l.title==t.lesson));$('panes').scrollTop=0}
@@ -21,14 +23,14 @@ const leaveRound=()=>{decideHome();pic=false;layout()};
 function decideHome(){
   D=null;const p=$('p-decide'),lv=el('div');
   p.replaceChildren(el('h2','What would you do?'),el('p','The match freezes. You are the player marked YOU. Choose before the time runs out.','mute'),lv);
-  LEVELS.forEach((l,i)=>{if(!l)return;const n=SITUATIONS.filter(s=>s.level==i),ok=n.filter(s=>decided.some(d=>d.id==s.id&&d.q==2)).length,b=btn(null,()=>startRound(i),'item');b.dataset.level=i;b.append(el('b',l.name),`${ROUND} situations, ${l.sec} seconds each. Solved: ${ok} of ${n.length}`);lv.append(b)});
+  LEVELS.forEach((l,i)=>{if(!l)return;const n=SITUATIONS.filter(s=>s.level==i),ok=n.filter(s=>decided.some(d=>d.id==s.id&&d.q==2)).length,b=btn(null,()=>startRound(i),'item');b.dataset.level=i;b.append(el('b',l.name),`${l.sec} seconds for each choice`,bar(ok,n.length),el('span',`${ok} of ${n.length} solved`,'mute'));lv.append(b)});
   const lab=el('label',null,'row'),ch=el('input');ch.type='checkbox';ch.id='d-slow';ch.checked=ls.get('slow',false);ch.style.cssText='width:22px;min-height:22px';ch.onchange=()=>ls.set('slow',ch.checked);lab.style.minHeight='44px';lab.append(ch,' No time limit');p.append(lab);
   if(decided.length)p.append(statsBox());
   p.append(el('p','A qualified coach has not checked these answers yet.','mute'));
 }
 function statsBox(){
   const b=el('div',null,'box'),w=weakest();b.append(el('h3','Your decisions'));
-  for(const s of decideStats())if(s.n)b.append(el('p',`${s.t.name}: ${s.best} of ${s.n} best choices${s.ms!=null?', '+secs(s.ms)+' on average':''}`));
+  for(const s of decideStats())if(s.n){const l=el('div',null,'dstat');l.append(el('b',s.t.name),el('span',`${s.best} of ${s.n} best${s.ms!=null?', '+secs(s.ms):''}`),bar(s.best,s.n));b.append(l)}
   if(w)b.append(el('p',`Work on next: ${w.t.name.toLowerCase()}.`),btn('Show me how',()=>showHelp(w.t),'go'));
   return b;
 }
@@ -73,8 +75,8 @@ function answer(k){
 function playChoice(q,k){D.s=sceneOf(q,k);loadScene(D.s);scene.k=1;place(0);ui()}
 function endRound(){
   const n=D.res.filter(r=>r.q==2).length,m=D.res.filter(r=>r.ms!=null),p=$('p-decide'),lv=D.level,b=el('div',null,'box');
-  b.append(el('p',`Best choice in ${n} of ${D.res.length} situations${m.length?', '+secs(m.reduce((a,r)=>a+r.ms,0)/m.length)+' on average':''}.`),el('p',n==D.res.length?'Excellent. Try to see it even faster, or go one level up.':n>=3?'Good eye. Play it again and look before you decide.':'Every player learns this step by step. Watch the lesson, then try again.'));
-  const again=el('div',null,'row');again.append(btn('Play again',()=>startRound(lv),'go'),btn('Choose a level',leaveRound));
+  b.append(marks(D.res),el('p',`Best choice in ${n} of ${D.res.length} situations${m.length?', '+secs(m.reduce((a,r)=>a+r.ms,0)/m.length)+' on average':''}.`),el('p',n==D.res.length?'Excellent. Try to see it even faster, or go one level up.':n>=3?'Good eye. Play it again and look before you decide.':'Every player learns this step by step. Watch the lesson, then try again.'));
+  const again=el('div',null,'row acts');again.append(btn('Play again',()=>startRound(lv),'go'),btn('Choose a level',leaveRound));
   D=null;pic=false;layout();p.replaceChildren(el('h2','Your result'),b,again,statsBox());$('panes').scrollTop=0;
 }
 decideHome();

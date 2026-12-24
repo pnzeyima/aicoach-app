@@ -11,7 +11,7 @@ function loop(t){
 }
 function text(){
   let c,s;if(mode=='match'&&G){const m=on3()&&V3.says()||G;c=m.msg;s=`${m.sc[0]} – ${m.sc[1]}   ${Math.min(90,Math.floor(m.clock/G.len*90))}′`}else if(scene){c=scene.s.freeze?decideCaption():`${scene.k+1}/${scene.frames.length}  ${scene.frames[scene.k].say}`;s=scene.s.title}
-  if(c!==lt){$('cap').textContent=lt=c}if($('score').textContent!==s)$('score').textContent=s;
+  if(c!==lt){lt=c;const n=c.match(/^\d+\/\d+  /);$('cap').replaceChildren(...(n?[el('span',n[0],'count')]:[]),n?c.slice(n[0].length):c)}if($('score').textContent!==s)$('score').textContent=s;
   if(mode=='match'&&G&&!$('p-match').hidden&&(text.n=(text.n||0)+1)%20==1)stats();
 }
 function stats(){const s=G.st,row=(n,a,b,u='')=>`<div class="stat"><em>${n}</em><span>${a}${u}</span><i><u style="width:${a+b?a/(a+b)*100:50}%"></u></i><span>${b}${u}</span></div>`,p=Math.round(s.pos[0]/(s.pos[0]+s.pos[1])*100);
