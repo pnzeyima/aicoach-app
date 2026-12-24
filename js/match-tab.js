@@ -4,7 +4,7 @@ function forms(a,b){const f=FORMS[$('m-size').value].map(x=>[x,x]);$('m-fa').inn
 forms();const so=Object.entries(STYLES).map(([k,v])=>[k,v[0]]);$('m-sa').innerHTML=opt(so,'press');$('m-sb').innerHTML=opt(so,'counter');
 $('m-size').onchange=()=>forms();
 const cfg=()=>({size:+$('m-size').value,sit:$('m-sit').value,fa:$('m-fa').value,fb:$('m-fb').value,sa:$('m-sa').value,sb:$('m-sb').value,la:cl(+$('m-la').value||6,1,10),lb:cl(+$('m-lb').value||6,1,10)});
-function startMatch(){begin(cfg());mode='match';playing=true;$('advice').hidden=true;stats();ui();text()}
+function startMatch(){day.open=false;if(tab=='match')show('match');begin(cfg());mode='match';playing=true;$('advice').hidden=true;stats();ui();text()}
 $('m-go').onclick=()=>{startMatch();$('panes').scrollTop=0};
 for(const id of['m-fa','m-fb','m-sa','m-sb'])$(id).onchange=()=>{if(!G||G.done||G.c.size!=$('m-size').value)return;const c=G.c;c[id.slice(2)]=$(id).value;delete c.seed;delete c.skip;for(const t of[0,1]){const f=t?fpos(c.fb,c.sb):fpos(c.fa,c.sa);G.P.filter(p=>p.t==t).forEach(p=>p.f=f[p.i])}G.msg='Tactical change made.'};
 const matchText=()=>G?`Simulated ${G.c.size}v${G.c.size}: Yellow (user) ${G.sc[0]}-${G.sc[1]} Blue, minute ${Math.floor(G.clock/G.len*90)}. Yellow ${G.c.fa} ${STYLES[G.c.sa][0]} level ${G.c.la}; Blue ${G.c.fb} ${STYLES[G.c.sb][0]} level ${G.c.lb}. Possession ${Math.round(G.st.pos[0]/(G.st.pos[0]+G.st.pos[1])*100)}%, shots ${G.st.shots}, passes completed ${G.st.ok} of ${G.st.pass}.`:'No match played yet.';

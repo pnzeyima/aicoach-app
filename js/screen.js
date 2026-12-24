@@ -1,6 +1,6 @@
 let last=0,lt='';
 function loop(t){
-  const dt=Math.min((t-last)/1000||0,.05);last=t;
+  const dt=Math.min((t-last)/1000||0,.05);last=t;if(!$('stage').offsetWidth)return requestAnimationFrame(loop); // the pitch is not on the screen: save the battery
   if(playing&&mode=='match'&&G&&on3()){} // js/match3d.js runs the engine itself, a little ahead of the picture
   else if(playing&&mode=='match'&&G){play(dt*speed*1.4);if(G.done&&playing){playing=false;ui()}}
   else if(playing&&scene&&mode=='lesson'){scene.t+=dt*speed;const f=scene.frames[scene.k];if(scene.s.freeze&&scene.t>=f.sec){scene.t=f.sec;playing=false;freeze()}else if(scene.t>f.sec+1.6){if(scene.k<scene.frames.length-1){scene.k++;scene.t=0}else{playing=false;ui()}}place(dt*speed)}
@@ -23,7 +23,7 @@ $('speed').onclick=()=>{speed={1:2,2:4,4:.5,.5:1}[speed];$('speed').textContent=
 
 /* ---------- TABS ---------- */
 let tab='ask';
-function show(t){tab=t;$('app').classList.toggle('form',t=='account');document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==t));document.querySelectorAll('#panes>section').forEach(s=>s.hidden=s.id!='p-'+t);$('panes').scrollTop=t=='ask'?1e6:0;if(t=='match'&&G){mode='match';stats();ui();text()}}
+function show(t){tab=t;$('app').classList.toggle('form',t=='account'||t=='match'&&day.open);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==t));document.querySelectorAll('#panes>section').forEach(s=>s.hidden=s.id!='p-'+t);$('panes').scrollTop=t=='ask'?1e6:0;if(!$('stage').offsetWidth)$('score').textContent='';if(t=='match')renderDay();if(t=='match'&&G&&!day.open){mode='match';stats();ui();text()}}
 $('tabs').onclick=e=>{const t=e.target.dataset.t;if(t)show(t)};
 $('lessons').innerHTML=LESSONS.map((l,i)=>`<button class="item" data-l="${i}"><b>${esc(l.title)}</b>${esc(l.about)}</button>`).join('');
 $('lessons').onclick=e=>{const b=e.target.closest('.item');if(b)loadScene(LESSONS[b.dataset.l])};

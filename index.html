@@ -40,6 +40,9 @@
 </section>
 <section id="p-decide" hidden></section>
 <section id="p-match" hidden>
+  <div class="row dsw"><button id="d-sim" aria-pressed="true">Practice match</button><button id="d-day" aria-pressed="false">Real match day</button></div>
+  <div id="p-day" hidden></div>
+  <div id="p-sim">
   <h2>Build a match</h2>
   <div class="grid" id="mset">
     <label>Players<select id="m-size"><option value="11">11 v 11</option><option value="9">9 v 9</option><option value="7">7 v 7</option><option value="5">5 v 5</option></select></label>
@@ -57,6 +60,7 @@
   <p class="mute">Change your formation or style during the match and your team reacts at once. “Test my plan” plays 200 matches quickly and shows what usually happens.</p>
   <div id="plan-out"></div>
   <div id="advice" class="box" hidden></div><div id="stats"></div>
+  </div>
 </section>
 <section id="p-train" hidden>
   <h2 id="t-who">Today's session</h2>
@@ -97,6 +101,8 @@
 <script src="js/training.js"></script>
 <script src="js/decide.js"></script>
 <script src="js/plan-tab.js"></script>
+<script src="js/matchday-rules.js"></script>
+<script src="js/matchday.js"></script>
 <script src="js/coach.js"></script>
 <script src="js/account.js"></script>
 <script src="js/start.js"></script>
