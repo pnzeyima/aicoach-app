@@ -1,0 +1,30 @@
+/* ---------- HOME: the first screen, with one clear next step ---------- */
+const seen=()=>ls.get(my('seen'),[]); // titles of the lessons this player has opened; only on this phone
+function openLesson(i){const s=LESSONS[i],l=seen();if(!l.includes(s.title))ls.set(my('seen'),[...l,s.title]);if(tab!='learn')show('learn');loadScene(s);renderLessons();document.querySelector(`[data-l="${i}"]`).scrollIntoView({block:'nearest'})}
+function renderLessons(){const l=seen();document.querySelectorAll('#lessons .item').forEach((b,i)=>b.classList.toggle('seen',l.includes(LESSONS[i].title)))}
+$('lessons').onclick=e=>{const b=e.target.closest('.item');if(b)openLesson(+b.dataset.l)};
+const PICS={ // small line drawings for the menu and the cards
+  home:'<path d="M3 11.500 12 4l9 7.500M5.500 10v10h13V10M10 20v-6h4v6"/>',learn:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>',match:'<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.800"/>',
+  train:'<circle cx="12" cy="13.500" r="7.500"/><path d="M12 9.500v4l2.500 2M9.500 3h5"/>',ask:'<path d="M4 5h16v11h-8l-5 4v-4H4z"/>',decide:'<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.700M12 16.600v.2"/>'};
+const picture=k=>{const s=el('span',null,'pic');s.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PICS[k]}</svg>`;return s};
+document.querySelectorAll('#tabs button').forEach(b=>b.prepend(picture(b.dataset.t)));
+function renderHome(){
+  const l=seen(),i=LESSONS.findIndex(s=>!l.includes(s.title)),new1=!l.length,hero=el('div',null,'hero'),nick=AI.account&&OWN.player?.nick;
+  hero.append(el('h2',new1?'Learn football by watching it':nick?`Welcome back, ${nick}`:'Welcome back'));
+  if(i<0)hero.append(el('p','You have opened every lesson. Now decide for yourself in a match.'),btn('What would you do?',()=>show('decide'),'go wide'));
+  else hero.append(el('p',new1?'Players move on the pitch and show you what to do. No account needed.':`Your next lesson: ${LESSONS[i].title}. ${LESSONS[i].about}`),btn(new1?'Start your first lesson':'Start the next lesson',()=>openLesson(i),'go wide'));
+  const cards=el('div',null,'cards'),card=(k,t,s,f)=>{const b=btn(null,f,'card');b.append(picture(k),el('b',t),el('span',s));cards.append(b)};
+  card('decide','What would you do?','The match stops. You choose.',()=>show('decide'));
+  card('match','Play a match','Pick a team and a plan.',()=>{day.open=false;show('match')});
+  card('train','Today’s training','Made for your age and time.',()=>show('train'));
+  card('ask','Ask the coach','Get an answer on the pitch.',()=>show('ask'));
+  const more=el('div',null,'row coachrow');more.append(btn('Match day helper',()=>openDay(true)),btn('Test a match plan',()=>{prep=true;openDay(false)}));
+  $('p-home').replaceChildren(hero,cards,el('h3','For team coaches'),more);
+}
+/* The Back button of the phone goes one step back in the app, and leaves it only from Home. */
+function deeper(){if(!window.claude&&!history.state?.deep)try{history.pushState({deep:1},'')}catch{}}
+addEventListener('popstate',()=>{
+  if(tab=='home'||history.state?.deep)return;
+  if(innerWidth<900&&$('stage').offsetWidth){if(tab=='decide'&&D)leaveRound();else $('shut').onclick()}else if(PART[tab]&&PART[tab]!=tab)show(PART[tab]);else return show('home');
+  deeper();
+});

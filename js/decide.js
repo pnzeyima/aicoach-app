@@ -17,6 +17,7 @@ const weakest=()=>decideStats().filter(s=>s.n>=3&&s.score<.8).sort((a,b)=>a.scor
 function showHelp(t){loadScene(t.drill?DRILLS[t.drill]:LESSONS.find(l=>l.title==t.lesson));$('panes').scrollTop=0}
 
 function useDecide(){decided=ls.get(my('decide'),[]);decideHome()} // another player was chosen
+const leaveRound=()=>{decideHome();pic=false;layout()};
 function decideHome(){
   D=null;const p=$('p-decide'),lv=el('div');
   p.replaceChildren(el('h2','What would you do?'),el('p','The match freezes. You are the player marked YOU. Choose before the time runs out.','mute'),lv);
@@ -42,7 +43,7 @@ function nextSituation(){
   const q=D.list[D.i];D.phase='lead';D.s=sceneOf(q);loadScene(D.s);
   const p=$('p-decide'),grid=el('div',null,'grid'),bar=el('div',null,'time'),fill=el('i');fill.id='d-bar';bar.append(fill);
   for(const k of CHOICES){const b=btn(LABEL[k],()=>answer(k),'choice');b.dataset.c=k;b.disabled=true;grid.append(b)}
-  p.replaceChildren(el('h3','Watch…'),bar,grid,btn('Stop',decideHome));$('panes').scrollTop=0;
+  p.replaceChildren(el('h3','Watch…'),bar,grid,btn('Stop',leaveRound));$('panes').scrollTop=0;
 }
 // The pitch calls this when the run-up is over.
 function freeze(){
@@ -73,7 +74,7 @@ function playChoice(q,k){D.s=sceneOf(q,k);loadScene(D.s);scene.k=1;place(0);ui()
 function endRound(){
   const n=D.res.filter(r=>r.q==2).length,m=D.res.filter(r=>r.ms!=null),p=$('p-decide'),lv=D.level,b=el('div',null,'box');
   b.append(el('p',`Best choice in ${n} of ${D.res.length} situations${m.length?', '+secs(m.reduce((a,r)=>a+r.ms,0)/m.length)+' on average':''}.`),el('p',n==D.res.length?'Excellent. Try to see it even faster, or go one level up.':n>=3?'Good eye. Play it again and look before you decide.':'Every player learns this step by step. Watch the lesson, then try again.'));
-  const again=el('div',null,'row');again.append(btn('Play again',()=>startRound(lv),'go'),btn('Choose a level',decideHome));
-  D=null;p.replaceChildren(el('h2','Your result'),b,again,statsBox());$('panes').scrollTop=0;
+  const again=el('div',null,'row');again.append(btn('Play again',()=>startRound(lv),'go'),btn('Choose a level',leaveRound));
+  D=null;pic=false;layout();p.replaceChildren(el('h2','Your result'),b,again,statsBox());$('panes').scrollTop=0;
 }
 decideHome();

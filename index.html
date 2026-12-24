@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Football AI coach</title>
-<meta name="claude:search" content="A football (soccer) coaching app with an animated pitch. Ask the coach a question and it shows the answer with moving players, watch tactics lessons and drills, set up and manage a simulated match, and get age-based training sessions. Green pitch, yellow and blue teams. Also known as a tactics board, match simulator or training planner.">
+<title>SuperTrainaz</title>
+<meta name="claude:search" content="SuperTrainaz, a football (soccer) coaching app with an animated pitch. Ask the coach a question and it shows the answer with moving players, watch tactics lessons and drills, set up and manage a simulated match, and get age-based training sessions. Navy and orange, with a green pitch, yellow and blue teams. Also known as a tactics board, match simulator or training planner.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<header><h1><img src="icons/mark.svg" alt="">Football AI coach</h1><div id="score" aria-live="polite"></div><button id="me" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.500-7 8-7s8 2.500 8 7"/></svg></button></header>
+<header><h1><img src="icons/mark.svg" alt=""><span class="brand">Super<i>Trainaz</i></span></h1><div id="score" aria-live="polite"></div><button id="me" hidden><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.5 3.500-7 8-7s8 2.500 8 7"/></svg></button></header>
 <button id="newer" hidden>A new version is ready. Tap to update.</button>
 <div id="app">
 <div id="stage">
@@ -28,9 +28,11 @@
 </div>
 <div id="side">
 <nav role="tablist" id="tabs">
-  <button role="tab" data-t="ask">Coach</button><button role="tab" data-t="learn">Lessons</button><button role="tab" data-t="decide">Decide</button><button role="tab" data-t="match">Match</button><button role="tab" data-t="train">Training</button><button role="tab" data-t="study">Study</button>
+  <button role="tab" data-t="home">Home</button><button role="tab" data-t="learn">Learn</button><button role="tab" data-t="match">Match</button><button role="tab" data-t="train">Training</button><button role="tab" data-t="ask">Coach</button>
 </nav>
+<div id="sub" class="row dsw" hidden></div>
 <div id="panes">
+<section id="p-home" hidden></section>
 <section id="p-ask">
   <div id="chat"></div>
   <div id="chips" class="row"></div>
@@ -47,20 +49,24 @@
   <div id="p-sim" class="prep">
   <h2 class="pre">Build a match</h2>
   <div class="grid" id="mset">
-    <label class="pre">Players<select id="m-size"><option value="11">11 v 11</option><option value="9">9 v 9</option><option value="7">7 v 7</option><option value="5">5 v 5</option></select></label>
-    <label class="pre">Situation<select id="m-sit"><option value="even">Kick-off, 0–0</option><option value="down">Losing 0–1, 25 min left</option><option value="up">Winning 1–0, 20 min left</option></select></label>
+    <label class="pre all">Players<select id="m-size"><option value="11">11 v 11</option><option value="9">9 v 9</option><option value="7">7 v 7</option><option value="5">5 v 5</option></select></label>
     <h3 class="dot y">Your team</h3><h3 class="dot b">Opponent</h3>
     <label>Formation<select id="m-fa" aria-label="Your formation"></select></label>
     <label>Formation<select id="m-fb" aria-label="Opponent formation"></select></label>
     <label>Style<select id="m-sa" aria-label="Your style"></select></label>
     <label>Style<select id="m-sb" aria-label="Opponent style"></select></label>
-    <label class="pre">Level, 1–10<input id="m-la" aria-label="Your level, 1 to 10" type="number" min="1" max="10" value="6"></label>
-    <label class="pre">Level, 1–10<input id="m-lb" aria-label="Opponent level, 1 to 10" type="number" min="1" max="10" value="6"></label>
   </div>
+  <details class="pre" id="m-more"><summary>More choices: score, levels, second plan</summary>
+  <div class="grid">
+    <label class="all">Situation<select id="m-sit"><option value="even">Kick-off, 0–0</option><option value="down">Losing 0–1, 25 min left</option><option value="up">Winning 1–0, 20 min left</option></select></label>
+    <label>Your level, 1–10<input id="m-la" aria-label="Your level, 1 to 10" type="number" min="1" max="10" value="6"></label>
+    <label>Their level, 1–10<input id="m-lb" aria-label="Opponent level, 1 to 10" type="number" min="1" max="10" value="6"></label>
+  </div>
+  <label class="row" style="min-height:44px"><input type="checkbox" id="pb-on" style="width:22px;min-height:22px"> Compare with a second plan</label>
+  <div class="grid" id="pb" hidden><label>Second formation<select id="pb-f"></select></label><label>Second style<select id="pb-s"></select></label></div>
+  </details>
   <div class="row pre"><button class="go" id="m-go">Kick off</button><button id="m-back" hidden>Back to the match</button><button id="m-test">Test my plan</button></div>
-  <div class="row"><button id="m-new" class="post">Change the match</button><button id="m-ask">Ask coach about this match</button></div>
-  <label class="row pre" style="min-height:44px"><input type="checkbox" id="pb-on" style="width:22px;min-height:22px"> Compare with a second plan</label>
-  <div class="grid pre" id="pb" hidden><label>Second formation<select id="pb-f"></select></label><label>Second style<select id="pb-s"></select></label></div>
+  <div class="row"><button id="m-new" class="post">Change the match</button><button id="m-ask" class="post">Ask coach about this match</button></div>
   <p class="mute pre">“Test my plan” plays 200 matches quickly and shows what usually happens.</p><p class="mute post">Change a formation or style and the team reacts at once.</p>
   <div id="plan-out"></div>
   <div id="advice" class="box" hidden></div><div id="stats"></div>
@@ -68,6 +74,7 @@
 </section>
 <section id="p-train" hidden>
   <h2 id="t-who">Today's session</h2>
+  <details id="t-set" open><summary><span id="t-sum"></span></summary>
   <div class="grid">
     <label>Player's age<input id="t-age" type="number" min="4" max="60" value="10"></label>
     <label>Minutes available<input id="t-min" type="number" min="15" max="120" step="5" value="45"></label>
@@ -75,6 +82,7 @@
     <label>Position<select id="t-pos"><option>Any</option><option>Goalkeeper</option><option>Defender</option><option>Midfielder</option><option>Winger</option><option>Striker</option></select></label>
     <label style="grid-column:1/-1">What you have<select id="t-eq"><option value="all">Players, balls, cones</option><option value="wall">One ball and a wall</option><option value="ball">Only one ball</option><option value="none">No equipment</option></select></label>
   </div>
+  </details>
   <div id="plan"></div>
 </section>
 <section id="p-study" hidden>
@@ -109,6 +117,7 @@
 <script src="js/matchday.js"></script>
 <script src="js/coach.js"></script>
 <script src="js/account.js"></script>
+<script src="js/home.js"></script>
 <script src="js/start.js"></script>
 </body>
 </html>

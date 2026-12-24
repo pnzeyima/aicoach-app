@@ -7,11 +7,12 @@ function usePlayer(p){
   whose=p?.id||'';const y=p?new Date().getFullYear()-p.birth_year:0,a=$('t-age'),prof=ls.get(my('prof'),p?{'t-pos':p.position}:{});
   a.min=p?cl(y-1,4,60):4;a.max=p?cl(y,4,60):60; // we know only the year of birth, so two ages are possible; we start with the younger one, which is safer
   if(p)prof['t-age']=cl(+prof['t-age']||0,+a.min,+a.max);for(const k of TF)$(k).value=prof[k]||START[k];
-  log=ls.get(my('log'),[]);$('t-who').textContent=p?`Today's session for ${p.nick}`:"Today's session";plan();
+  log=ls.get(my('log'),[]);$('t-set').open=!log.length;$('t-who').textContent=p?`Today's session for ${p.nick}`:"Today's session";plan();
 }
-{const prof=ls.get('prof',{});for(const k of TF)if(prof[k])$(k).value=prof[k];log=ls.get('log',[])}
+{const prof=ls.get('prof',{});for(const k of TF)if(prof[k])$(k).value=prof[k];log=ls.get('log',[]);$('t-set').open=!log.length} // after the first training the fields are folded away, so the plan comes first
 function plan(){
   const A=$('t-age');if(whose)A.value=cl(+A.value||0,+A.min,+A.max);const age=cl(+A.value||10,4,60),min=cl(+$('t-min').value||45,15,120),f=$('t-foc').value,eq=$('t-eq').value,solo=SOLO[eq]?.[f],F=solo?[FOCUS[f][0],...solo]:FOCUS[f],S=STAGES.find(s=>age<=s[0]),r=log.filter(l=>l.f==f).slice(-3),lv=cl(r.reduce((a,l)=>a+({easy:1,hard:-1}[l.how]||0),0),-2,2);
+  $('t-sum').textContent=`Age ${age}, ${min} minutes, ${FOCUS[f][0].toLowerCase()}`;
   const parts=[.2,.2,.25,.3].map(x=>Math.round(min*x));parts.push(min-parts.reduce((a,b)=>a+b));
   const harder=lv>0?' Make it harder: less space, or weaker foot only.':lv<0?' Make it easier: more space, and slow down first.':'';
   const D=[['Warm-up',age<=13?'Use the FIFA 11+ Kids style: balance, hopping, short runs and falling safely.':'Easy running, dynamic movements, balance and landing work, as in the FIFA 11+.'],[eq=='none'?'Movement':'Ball time',F[2]+'.'],[F[0],F[1]+'.'+harder,solo&&!(f=='dribble'&&eq!='none')?'':f],solo?['Your own challenge',`Repeat your best exercise and count: how many good ones in one minute? Try to beat your own number.${eq=='wall'?' Choose a wall away from roads and windows.':''}`]:['Small game',age<=9?'2 v 2 or 3 v 3 with small goals. Let them play and do not stop it.':`3 v 3 to 5 v 5. Extra point for good ${F[0].toLowerCase()}.`],['Finish','Slow walk, gentle stretching, water. Ask: what went well, and what is next?']];
@@ -23,4 +24,4 @@ function plan(){
   ls.set(my('prof'),Object.fromEntries(TF.map(k=>[k,$(k).value])));
 }
 for(const k of TF)$(k).onchange=plan;
-$('plan').onclick=e=>{const d=e.target.dataset;if(d.d){drill=true;layout();loadScene(DRILLS[d.d])}if(d.h){const l={f:$('t-foc').value,how:d.h,at:Date.now()};log.push(l);log=log.slice(-60);ls.set(my('log'),log);AI.saveSession(l);plan();const m=document.createElement('p');m.textContent='Saved. The next session on this skill will adapt.';e.target.parentNode.after(m)}};
+$('plan').onclick=e=>{const d=e.target.dataset;if(d.d)loadScene(DRILLS[d.d]);if(d.h){const l={f:$('t-foc').value,how:d.h,at:Date.now()};log.push(l);log=log.slice(-60);ls.set(my('log'),log);AI.saveSession(l);plan();const m=document.createElement('p');m.textContent='Saved. The next session on this skill will adapt.';e.target.parentNode.after(m)}};

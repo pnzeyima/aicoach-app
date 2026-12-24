@@ -6,7 +6,7 @@ $('m-size').onchange=()=>forms();
 const setForm=c=>{$('m-size').value=c.size;forms(c.fa,c.fb);for(const k of['sit','sa','sb','la','lb'])$('m-'+k).value=c[k]};
 let prep=true,formWas=null; // prep: the match is being set up, so the pitch is away. formWas: the form before a tested match was watched
 const cfg=()=>({size:+$('m-size').value,sit:$('m-sit').value,fa:$('m-fa').value,fb:$('m-fb').value,sa:$('m-sa').value,sb:$('m-sb').value,la:cl(+$('m-la').value||6,1,10),lb:cl(+$('m-lb').value||6,1,10)});
-function startMatch(){day.open=prep=false;formWas=null;begin(cfg());mode='match';playing=true;layout();$('advice').hidden=true;stats();ui();text()}
+function startMatch(){day.open=prep=false;pic=true;formWas=null;begin(cfg());mode='match';playing=true;layout();$('advice').hidden=true;stats();ui();text()}
 $('m-go').onclick=()=>{startMatch();$('panes').scrollTop=0};
 for(const id of['m-fa','m-fb','m-sa','m-sb'])$(id).onchange=()=>{if(prep||!G||G.done||G.c.size!=$('m-size').value)return;const c=G.c;c[id.slice(2)]=$(id).value;delete c.seed;delete c.skip;for(const t of[0,1]){const f=t?fpos(c.fb,c.sb):fpos(c.fa,c.sa);G.P.filter(p=>p.t==t).forEach(p=>p.f=f[p.i])}G.msg='Tactical change made.'};
 function prepare(){prep=true;if(formWas)setForm(formWas);formWas=null;show('match')}

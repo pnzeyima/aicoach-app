@@ -44,12 +44,12 @@ function renderAccount(view){
   if(view?.id){const yes=tick('a-sure',`Yes, delete ${view.nick}`);yes.firstChild.required=true;return head(`Delete ${view.nick}?`,el('p','This removes the player and all their trainings. It cannot be undone.'),form('Delete player',async()=>{await OWN.removePlayer(view.id);await entered()},yes),btn('Keep the player',()=>renderAccount()))}
   const list=el('div'),msg=el('p',null,'mute');msg.setAttribute('role','status');
   for(const q of OWN.players){const on=q==OWN.player,r=el('div',null,'row who'),b=btn('',async()=>{OWN.choose(q.id);await entered()},'item');b.append(el('b',q.nick),`Born ${q.birth_year}, ${q.position=='Any'?'any position':q.position.toLowerCase()}`);b.setAttribute('aria-pressed',on);const x=btn('Delete',()=>renderAccount(q));x.setAttribute('aria-label','Delete '+q.nick);r.append(b,x);list.append(r)}
-  const save=btn('Download my data',async()=>{save.disabled=true;msg.textContent='';try{const d=await OWN.exportData(),a=el('a');d.email=OWN.user.email;d.decide_on_this_phone=OWN.players.map(q=>({player:q.id,answers:ls.get('decide-'+q.id,[])}));a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download='football-coach-my-data.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);msg.textContent='Saved in your downloads.'}catch(e){msg.textContent=say(e)}save.disabled=false});
-  head('Who is training?',list,OWN.players.length<8?btn('Add a player',()=>renderAccount('add')):'',el('h3','Your account'),el('p',OWN.user.email),box('row',out,save,btn('Delete account',()=>renderAccount('delete'))),note,msg,el('p','Answers in the Decide tab are kept only on this phone, and go away when you sign out.','mute'),privacy());
+  const save=btn('Download my data',async()=>{save.disabled=true;msg.textContent='';try{const d=await OWN.exportData(),a=el('a');d.email=OWN.user.email;d.decide_on_this_phone=OWN.players.map(q=>({player:q.id,answers:ls.get('decide-'+q.id,[]),lessons:ls.get('seen-'+q.id,[])}));a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download='supertrainaz-my-data.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);msg.textContent='Saved in your downloads.'}catch(e){msg.textContent=say(e)}save.disabled=false});
+  head('Who is training?',list,OWN.players.length<8?btn('Add a player',()=>renderAccount('add')):'',el('h3','Your account'),el('p',OWN.user.email),box('row',out,save,btn('Delete account',()=>renderAccount('delete'))),note,msg,el('p','Your answers in Decide and the lessons you opened are kept only on this phone, and go away when you sign out.','mute'),privacy());
 }
 // After signing in or out, or choosing another player: everything on the screen belongs to that player.
 async function entered(){
-  usePlayer(OWN.player);useDecide();notes=OWN.user?[]:ls.get('notes',[]);renderNotes();newChat();renderAccount();if(!$('p-account').hidden)$('panes').scrollTop=0;await syncing;await syncAccount();
+  usePlayer(OWN.player);useDecide();renderLessons();if(tab=='home')renderHome();notes=OWN.user?[]:ls.get('notes',[]);renderNotes();newChat();renderAccount();if(!$('p-account').hidden)$('panes').scrollTop=0;await syncing;await syncAccount();
 }
 // Sends and gets what changed. Without internet the phone keeps everything until the next time.
 let syncing=null;const unsent=q=>ls.get('log-'+q.id,[]).filter(l=>!l.up).length;
@@ -61,7 +61,7 @@ function syncAccount(){return syncing??=(async()=>{
 })().finally(()=>syncing=null)}
 // When the app opens: first what the phone knows, then the news from the server.
 async function startAccount(){
-  if(!AI.account)return;usePlayer(OWN.player);useDecide();renderAccount();if(!OWN.user)return;
+  if(!AI.account)return;usePlayer(OWN.player);useDecide();renderLessons();if(tab=='home')renderHome();renderAccount();if(!OWN.user)return;
   const was=OWN.player?.id,had=OWN.open;try{await OWN.load()}catch(e){if(e.code!='sign_in')return}
   if(was!=OWN.player?.id||had!=OWN.open||!OWN.user)return entered();
   renderAccount();await syncAccount();

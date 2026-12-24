@@ -30,11 +30,11 @@ function auto(){const d=new Date().toDateString();if(AI.canAsk&&ls.get('auto',fa
 /* ---------- COACH ---------- */
 // What is known about the player, the match and the notes; the rules of the coach are in js/brain.js.
 const facts=()=>coachFacts({age:$('t-age').value,position:$('t-pos').value,focus:FOCUS[$('t-foc').value][0],minutes:$('t-min').value,has:$('t-eq').selectedOptions[0].text,sessions:log.slice(-6).map(l=>FOCUS[l.f]?.[0]+' '+l.how).join('; '),match:matchText(),notes:notes.slice(-8).map(n=>`[${n.topic}] ${n.text.slice(0,600)}`).join('\n')});
-let chat=[],busy=null;
-function bubble(m){const d=document.createElement('div');d.className='msg'+(m.role=='user'?' me':'');d.textContent=m.show??m.content;$('chat').append(d);if(m.scene)addPlay(d,m.scene);$('panes').scrollTop=1e6;return d}
+let chat=[],busy=null;const down=()=>{if(tab=='ask')$('panes').scrollTop=1e6}; // only when the chat is on the screen
+function bubble(m){const d=document.createElement('div');d.className='msg'+(m.role=='user'?' me':'');d.textContent=m.show??m.content;$('chat').append(d);if(m.scene)addPlay(d,m.scene);down();return d}
 function addPlay(d,s){const b=document.createElement('button');b.textContent='Show “'+s.title+'” again';b.onclick=()=>loadScene(s);d.append(b)}
 const DOOR=()=>AI.account?'Lessons, matches and training work without an account. To talk with the coach, sign in first.':'Lessons, matches and training work here. To talk with the coach, open this page in Claude while signed in.';
-function hello(){if(chat.length)return;$('chat').replaceChildren();bubble({role:'assistant',content:AI.canAsk?'Welcome. Tell me what you want to improve, and I will show you on the pitch above. How old is the player, and what is the biggest problem right now?':DOOR()});if(AI.account&&!AI.canAsk){$('chips').replaceChildren(btn('Sign in or make an account',()=>$('me').onclick(),'go'));return}
+function hello(){if(chat.length)return;$('chat').replaceChildren();bubble({role:'assistant',content:AI.canAsk?'Welcome. Tell me what you want to improve, and I will show you on the pitch. How old is the player, and what is the biggest problem right now?':DOOR()});if(AI.account&&!AI.canAsk){$('chips').replaceChildren(btn('Sign in or make an account',()=>$('me').onclick(),'go'));return}
   const c=['Show me how to beat a high press','My 8-year-old loses the ball when dribbling','Build a 7 v 7 match against a stronger team'];$('chips').replaceChildren(...(AI.canAsk&&!chat.length?c.map(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>ask(t);return b}):[]))}
 async function ask(q){
   if(busy){return}if(!AI.canAsk){bubble({role:'assistant',content:AI.account?DOOR():AI.ready?'I can only answer when this page is open in Claude while you are signed in.':'One moment, I am still getting ready.'});return}
@@ -42,12 +42,12 @@ async function ask(q){
   const mine=shift;busy=new AbortController();$('send').textContent='Stop';
   try{
     const h=chat.slice(-12);while(h[0].role!='user')h.shift();
-    const r=await AI.askCoach(h.map(({role,content})=>({role,content})),facts(),{signal:busy.signal,onText:({text})=>{d.textContent=cut(text)+(text.includes('```')?'\n\nDrawing it on the pitch…':'');$('panes').scrollTop=1e6}});if(mine!=shift)throw{code:'aborted'};
+    const r=await AI.askCoach(h.map(({role,content})=>({role,content})),facts(),{signal:busy.signal,onText:({text})=>{d.textContent=cut(text)+(text.includes('```')?'\n\nDrawing it on the pitch…':'');down()}});if(mine!=shift)throw{code:'aborted'};
     const m={role:'assistant',content:r.text,show:cut(r.text)||'Watch the pitch.'},k=r.text.match(/```(scene|match)\s*([\s\S]*?)```/);d.textContent=m.show;
     if(k)try{const o=JSON.parse(k[2]);if(k[1]=='match')doMatch(o);else{m.scene=clean(o);loadScene(m.scene);addPlay(d,m.scene)}}catch{d.textContent+='\n\nI could not draw that one. Ask me to show it again.'}
     chat.push(m);
   }catch(e){if(mine!=shift){busy=null;$('send').textContent='Ask';return}chat.pop();d.textContent=e?.code=='aborted'||busy.signal.aborted?'Stopped.':why(e);if(!$('q').value)$('q').value=q}
-  busy=null;$('send').textContent='Ask';$('panes').scrollTop=1e6;
+  busy=null;$('send').textContent='Ask';down();
 }
 $('askf').onsubmit=e=>{e.preventDefault();if(busy){busy.abort();return}const q=$('q').value.trim();if(q){$('q').value='';ask(q)}};
 $('q').onkeydown=e=>{if(e.key=='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('askf').requestSubmit()}};

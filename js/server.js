@@ -22,7 +22,7 @@ const OWN=(()=>{
     if(r.status==401&&!again)return call(path,o,true);if(!r.ok)throw await problem(r);return r;
   }
   const rest=async(path,o)=>{const r=await call('/rest/v1/'+path,o),t=await r.text();return t?JSON.parse(t):null},rpc=(f,a={})=>rest('rpc/'+f,{method:'POST',body:JSON.stringify(a)});
-  function forget(){for(const p of me.players)for(const k of['log','prof','decide'])ls.drop(k+'-'+p.id);setKey(null);me={players:[]};keep()} // nothing of this account stays on the phone
+  function forget(){for(const p of me.players)for(const k of['log','prof','decide','seen'])ls.drop(k+'-'+p.id);setKey(null);me={players:[]};keep()} // nothing of this account stays on the phone
   // The coach answers in lines of JSON, piece by piece.
   async function stream(body,{signal,onText}={}){
     const r=await call('/functions/v1/coach',{method:'POST',body:JSON.stringify(body),signal}),d=new TextDecoder,g=r.body.getReader();let rest='',text='',end=null;
@@ -39,7 +39,7 @@ const OWN=(()=>{
     async signIn(email,password){setKey(await auth('token?grant_type=password',{email,password}));me={email,players:[]};keep();await this.load()},
     async openAccount(terms){await rpc('open_account',{adult:true,terms_version:terms});me.open=true;keep()},
     async signOut(){const a=key?.a;forget();if(a)auth('logout?scope=local',{},a).catch(()=>{})},
-    async load(){const[a,p]=await Promise.all([rest('accounts?select=terms'),rest('players?select=id,nick,birth_year,position&order=created_at')]);me.open=!!a.length;for(const o of me.players)if(!p.some(x=>x.id==o.id))for(const k of['log','prof','decide'])ls.drop(k+'-'+o.id);me.players=p;if(!p.some(x=>x.id==me.active))me.active=p[0]?.id;keep()},
+    async load(){const[a,p]=await Promise.all([rest('accounts?select=terms'),rest('players?select=id,nick,birth_year,position&order=created_at')]);me.open=!!a.length;for(const o of me.players)if(!p.some(x=>x.id==o.id))for(const k of['log','prof','decide','seen'])ls.drop(k+'-'+o.id);me.players=p;if(!p.some(x=>x.id==me.active))me.active=p[0]?.id;keep()},
     choose(id){me.active=id;keep()},
     async addPlayer(p){const id=await rpc('add_player',{nick:p.nick,birth_year:p.birth_year,field_position:p.position,guardian_agrees:p.guardian});me.active=id;await this.load()},
     async removePlayer(id){await rest('players?id=eq.'+id,{method:'DELETE'});await this.load()},

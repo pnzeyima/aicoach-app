@@ -22,17 +22,18 @@ const go=d=>{if(!scene)return;scene.k=cl(scene.k+d,0,scene.frames.length-1);scen
 $('speed').onclick=()=>{speed={1:2,2:4,4:.5,.5:1}[speed];$('speed').textContent=speed+'x'};
 
 /* ---------- TABS ---------- */
-let tab='ask',drill=false; // drill: a drill was opened from the Training tab
+let tab='home',pic=false; // pic: something is playing on the pitch for the open tab
+const PART={learn:'learn',decide:'learn',ask:'ask',study:'ask'},SUB={learn:[['learn','Lessons'],['decide','Decide']],ask:[['ask','Ask'],['study','What it studied']]}; // two parts of the menu have two pages
 // On a phone the pitch is only there when it shows something. Otherwise the fields get the whole screen, and the loop above rests.
 function layout(){
-  $('app').classList.toggle('form',tab=='account'||tab=='study'||tab=='match'&&(day.open||prep)||tab=='train'&&!drill);
-  $('p-sim').classList.toggle('prep',prep);$('d-sim').parentNode.hidden=!prep&&!day.open;$('m-back').hidden=!G||G.done;$('shut').hidden=tab!='match'&&tab!='train';if(!$('stage').offsetWidth)$('score').textContent='';
+  $('app').classList.toggle('form',tab=='home'||tab=='account'||tab=='study'||(tab=='match'?day.open||prep:!pic&&!(tab=='decide'&&D)));
+  $('p-sim').classList.toggle('prep',prep);$('d-sim').parentNode.hidden=!prep&&!day.open;$('m-back').hidden=!G||G.done;$('shut').hidden=tab=='decide'&&!!D;$('sub').hidden=!PART[tab]||innerWidth<900&&!$('app').classList.contains('form')&&tab!='study';if(!$('stage').offsetWidth)$('score').textContent='';
 }
-$('shut').onclick=()=>{if(tab=='match')prepare();else{drill=false;layout()}};
+$('shut').onclick=()=>{if(tab=='match')prepare();else{pic=false;layout()}};
+$('sub').onclick=e=>{const t=e.target.dataset.s;if(t)show(t)};
 // − and + beside a number, so that nobody has to type
 function stepper(i,by=1){const w=document.createElement('span');w.className='step';i.replaceWith(w);w.append(i);for(const[t,d,n]of[['−',-by,'less'],['+',by,'more']]){const b=document.createElement('button');b.type='button';b.textContent=t;b.setAttribute('aria-label',n);b.onclick=e=>{e.preventDefault();i.value=cl((+i.value||0)+d,+i.min,+i.max);i.dispatchEvent(new Event('change'))};w.append(b)}return w}
 stepper($('m-la'));stepper($('m-lb'));stepper($('t-age'));stepper($('t-min'),5);
-function show(t){if(t!='train')drill=false;tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==t));document.querySelectorAll('#panes>section').forEach(s=>s.hidden=s.id!='p-'+t);$('panes').scrollTop=t=='ask'?1e6:0;layout();if(t=='match')renderDay();if(t=='match'&&G&&!day.open){mode='match';stats();ui();text()}}
-$('tabs').onclick=e=>{const t=e.target.dataset.t;if(t)show(t)};
+function show(t){pic=false;tab=t;if(t=='home')renderHome();else deeper();$('sub').replaceChildren(...(SUB[PART[t]]||[]).map(([k,n])=>{const b=document.createElement('button');b.textContent=n;b.dataset.s=k;b.setAttribute('aria-pressed',k==t);return b}));document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==(PART[t]||t)));document.querySelectorAll('#panes>section').forEach(s=>s.hidden=s.id!='p-'+t);$('panes').scrollTop=t=='ask'?1e6:0;layout();if(t=='match')renderDay();if(t=='match'&&G&&!day.open){mode='match';stats();ui();text()}}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
 $('lessons').innerHTML=LESSONS.map((l,i)=>`<button class="item" data-l="${i}"><b>${esc(l.title)}</b>${esc(l.about)}</button>`).join('');
-$('lessons').onclick=e=>{const b=e.target.closest('.item');if(b)loadScene(LESSONS[b.dataset.l])};

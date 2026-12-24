@@ -3,7 +3,7 @@ function loadScene(s){
   const P=[];const add=(a,t)=>a.forEach(([n,x,y],i)=>P.push({t,i:n==1?0:1,n,id:(t?'B':'A')+n,x,y,ph:0,vx:0,vy:0}));add(s.you,0);add(s.them||[],1);
   const frames=[];let cur={pos:Object.fromEntries(P.map(p=>[p.id,[p.x,p.y]])),ball:s.ball};
   s.steps.forEach(q=>{const pos={...cur.pos};q.moves.forEach(m=>{if(pos[m.p])pos[m.p]=[m.x,m.y]});const n={from:cur,pos,ball:q.ball??cur.ball,say:q.say,sec:q.sec};frames.push(n);cur=n});
-  scene={s,P,frames,k:0,t:0,b:{x:0,y:0,z:0}};mode='lesson';playing=true;G=G;place(0);ui();
+  scene={s,P,frames,k:0,t:0,b:{x:0,y:0,z:0}};mode='lesson';playing=true;G=G;place(0);ui();pic=true;layout();
 }
 const ease=u=>u<.5?2*u*u:1-2*(1-u)*(1-u);
 function bpos(b,pos){return Array.isArray(b)?b:pos[b]||[50,50]}
