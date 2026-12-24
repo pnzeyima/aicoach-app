@@ -79,3 +79,4 @@ nav button[aria-selected=true]{border-color:var(--sun)}
 .dclock{display:flex;align-items:baseline;gap:12px;margin-bottom:8px}.dclock b{font:700 52px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}.next .plan{margin:6px 0;overflow-wrap:anywhere}.next .row{margin-top:10px}.next.due{background:var(--sun);color:#161616}.next.due .go{background:#161616;border-color:#161616;color:#fff}.next.due button:not(.go){background:transparent;border-color:#161616}
 .dpick{min-height:84px}#p-day>.wide{min-height:56px;font-size:18px}#p-day>details,#p-day>button{margin-top:12px}#p-day details .row{margin:8px 0}#p-day{max-width:620px}
 #p-day h3{margin:0 0 8px}.dp h3{margin-top:14px!important}#p-day .dclock+.row button{padding:8px 11px}
+#newer{border:0;border-radius:0;background:var(--sun);color:#161616;flex:none}
