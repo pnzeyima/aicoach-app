@@ -17,35 +17,40 @@ function form(button,fn,...parts){
   const f=el('form'),m=el('p',null,'bad'),b=el('button',button,'go wide');m.setAttribute('role','alert');f.append(...parts,m,b);
   f.onsubmit=async e=>{e.preventDefault();if(b.disabled)return;b.disabled=true;m.textContent='';try{const t=await fn();if(t)m.textContent=t}catch(e){m.textContent=say(e)}b.disabled=false};return f;
 }
-let joining=true;
+let joining=!ls.get('joined',false); // a phone that was signed in before starts with “Sign in”
+const face=$('me').innerHTML,first=n=>[...n][0].toUpperCase(),badge=n=>{const s=el('span',first(n),'face');s.setAttribute('aria-hidden','true');return s};
+// The two ticks that every account needs, with the text they are about.
+const agree=()=>{const a=[tick('a-adult','I am 18 or older'),tick('a-ok','I have read what is saved, and I agree')];for(const t of a)t.firstChild.required=true;return[privacy(),...a]};
 function renderAccount(view){
   const p=$('p-account'),head=(t,...a)=>p.replaceChildren(...(OWN.preview?[el('div','Preview with a pretend server. Do not use a real password. Nothing is sent, and closing this tab forgets everything.','box v1')]:[]),el('h2',t),...a);
-  $('me').setAttribute('aria-label',OWN.user?'Account, signed in':'Account, sign in');$('me').classList.toggle('in',!!OWN.user);
+  const who=OWN.user&&OWN.player;p.dataset.sub=view&&OWN.players.length?1:'';$('me').setAttribute('aria-label',who?`Account, ${who.nick} is training`:OWN.user?'Account, signed in':'Account, sign in');$('me').classList.toggle('in',!!OWN.user);if(who)$('me').replaceChildren(badge(who.nick));else $('me').innerHTML=face;
   if(!OWN.user){
     const pick=el('div',null,'row two');for(const[v,t]of[[true,'New account'],[false,'Sign in']]){const b=btn(t,()=>{joining=v;renderAccount()});b.setAttribute('aria-pressed',joining==v);pick.append(b)}
-    const mail=field('a-mail','Email','email',{autocomplete:'email',maxLength:200}),pass=field('a-pass',joining?'Password, at least 8 characters':'Password','password',{autocomplete:joining?'new-password':'current-password',minLength:joining?8:1,maxLength:72}),see=tick('a-see','Show the password');
-    see.firstChild.onchange=e=>pass.lastChild.type=e.target.checked?'text':'password';const val=()=>[mail.lastChild.value.trim().toLowerCase(),pass.lastChild.value];
-    if(!joining)return head('Your account',pick,form('Sign in',async()=>{await OWN.signIn(...val());await entered()},mail,pass,see),el('p','Forgot the password? We cannot send a new one by email yet. Ask the person who invited you.','mute'));
-    const adult=tick('a-adult','I am 18 or older'),ok=tick('a-ok','I have read what is saved, and I agree');adult.firstChild.required=ok.firstChild.required=true;
-    return head('Your account',el('p','You need an account only for the coach and for more than one player. Lessons, matches and training also work without one.'),pick,form('Create account',async()=>{if(!await OWN.signUp(...val(),TERMS)){joining=false;setTimeout(()=>{$('p-account').querySelector('.bad').textContent='We sent you an email. Open the link in it, then sign in here.'});return renderAccount()}await entered()},mail,pass,see,adult,privacy(),ok));
+    const mail=field('a-mail','Email','email',{autocomplete:'email',maxLength:200}),pass=field('a-pass',joining?'Password, at least 8 characters':'Password','password',{autocomplete:joining?'new-password':'current-password',minLength:joining?8:1,maxLength:72}),key=pass.lastChild,see=btn('Show',()=>{const on=key.type=='password';key.type=on?'text':'password';see.textContent=on?'Hide':'Show';see.setAttribute('aria-label',(on?'Hide':'Show')+' the password')},'see');
+    see.setAttribute('aria-label','Show the password');const secret=el('div',null,'secret');secret.append(pass,see);const val=()=>[mail.lastChild.value.trim().toLowerCase(),key.value];
+    if(!joining)return head('Sign in',pick,form('Sign in',async()=>{await OWN.signIn(...val());await entered()},mail,secret),el('p','Forgot the password? We cannot send a new one by email yet. Ask the person who invited you.','mute'));
+    return head('Create an account',el('p','For asking the coach, and for more than one player. Everything else works without an account.'),pick,form('Create account',async()=>{if(!await OWN.signUp(...val(),TERMS)){joining=false;setTimeout(()=>{$('p-account').querySelector('.bad').textContent='We sent you an email. Open the link in it, then sign in here.'});return renderAccount()}await entered()},mail,secret,...agree()));
   }
   const note=el('p',null,'bad'),out=btn('Sign out',async()=>{
     out.disabled=true;await syncing;await syncAccount();out.disabled=false;const n=OWN.players.reduce((s,q)=>s+unsent(q),0);
     if(n&&!out.sure){out.sure=true;note.textContent=`${n==1?'1 training is':n+' trainings are'} not saved on the server yet, because there is no connection. Tap “Sign out” again to lose ${n==1?'it':'them'}.`;return}
-    await OWN.signOut();await entered();
+    await OWN.signOut();joining=false;await entered();
   });note.setAttribute('role','alert');
-  if(!OWN.open){const adult=tick('a-adult','I am 18 or older'),ok=tick('a-ok','I have read what is saved, and I agree');adult.firstChild.required=ok.firstChild.required=true;return head('One more step',form('Continue',async()=>{await OWN.openAccount(TERMS);await entered()},adult,privacy(),ok),out)}
+  ls.set('joined',true);if(!OWN.open)return head('One more step',form('Continue',async()=>{await OWN.openAccount(TERMS);await entered()},...agree()),out);
   if(view=='add'||!OWN.players.length){
     const y=new Date().getFullYear(),nick=field('a-nick','Nickname, not the full name','text',{maxLength:20,autocomplete:'off'}),born=field('a-born','Birth year','number',{min:y-100,max:y-4,inputMode:'numeric'}),pos=el('label','Position'),s=$('t-pos').cloneNode(true),yes=tick('a-guard','I am the parent or guardian of this child, or have their permission, and I agree that this is saved');
     s.id='a-pos';s.value='Any';pos.append(s);yes.hidden=true;born.lastChild.oninput=()=>{const c=y-born.lastChild.value<=18;yes.hidden=!c;yes.firstChild.required=c};
-    return head('Add a player',el('p','This can be you or a child.'),form('Save player',async()=>{if(!nick.lastChild.value.trim())return'Write a nickname.';await OWN.addPlayer({nick:nick.lastChild.value.trim(),birth_year:+born.lastChild.value,position:s.value,guardian:!yes.hidden&&yes.firstChild.checked});await entered()},nick,born,pos,yes),OWN.players.length?btn('Back',()=>renderAccount()):out);
+    return head('Add a player',el('p',OWN.players.length?'This can be you or a child.':'Who will train? This can be you or a child. Then you are ready.'),form('Save player',async()=>{if(!nick.lastChild.value.trim())return'Write a nickname.';await OWN.addPlayer({nick:nick.lastChild.value.trim(),birth_year:+born.lastChild.value,position:s.value,guardian:!yes.hidden&&yes.firstChild.checked});await entered()},nick,born,pos,yes),OWN.players.length?btn('Back',()=>renderAccount()):out);
   }
-  if(view=='delete'){const yes=tick('a-sure','Yes, delete everything');yes.firstChild.required=true;return head('Delete your account?',el('p','This removes your login, all players, their trainings and all notes, here and on our server. It cannot be undone.'),form('Delete for ever',async()=>{await OWN.deleteAccount();await entered()},yes),btn('Keep my account',()=>renderAccount()))}
+  if(view=='delete'){const yes=tick('a-sure','Yes, delete everything');yes.firstChild.required=true;return head('Delete your account?',el('p','This removes your login, all players, their trainings and all notes, here and on our server. It cannot be undone.'),form('Delete for ever',async()=>{await OWN.deleteAccount();ls.drop('joined');joining=true;await entered()},yes),btn('Keep my account',()=>renderAccount()))}
   if(view?.id){const yes=tick('a-sure',`Yes, delete ${view.nick}`);yes.firstChild.required=true;return head(`Delete ${view.nick}?`,el('p','This removes the player and all their trainings. It cannot be undone.'),form('Delete player',async()=>{await OWN.removePlayer(view.id);await entered()},yes),btn('Keep the player',()=>renderAccount()))}
-  const list=el('div'),msg=el('p',null,'mute');msg.setAttribute('role','status');
-  for(const q of OWN.players){const on=q==OWN.player,r=el('div',null,'row who'),b=btn('',async()=>{OWN.choose(q.id);await entered()},'item');b.append(el('b',q.nick),`Born ${q.birth_year}, ${q.position=='Any'?'any position':q.position.toLowerCase()}`);b.setAttribute('aria-pressed',on);const x=btn('Delete',()=>renderAccount(q));x.setAttribute('aria-label','Delete '+q.nick);r.append(b,x);list.append(r)}
+  const list=el('div'),gone=el('div',null,'row'),msg=el('p',null,'mute');msg.setAttribute('role','status');
+  for(const q of OWN.players){const on=q==OWN.player,r=el('div',null,'row who'),b=btn('',async()=>{OWN.choose(q.id);await entered()},'item');const t=el('span');t.append(el('b',q.nick),`Born ${q.birth_year}, ${q.position=='Any'?'any position':q.position.toLowerCase()}`);b.append(badge(q.nick),t);if(on)b.append(el('span','✓ Training','now'));b.setAttribute('aria-pressed',on);r.append(b);list.append(r);const x=btn('Delete '+q.nick,()=>renderAccount(q));gone.append(x)}
   const save=btn('Download my data',async()=>{save.disabled=true;msg.textContent='';try{const d=await OWN.exportData(),a=el('a');d.email=OWN.user.email;d.decide_on_this_phone=OWN.players.map(q=>({player:q.id,answers:ls.get('decide-'+q.id,[]),lessons:ls.get('seen-'+q.id,[])}));a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download='supertrainaz-my-data.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);msg.textContent='Saved in your downloads.'}catch(e){msg.textContent=say(e)}save.disabled=false});
-  head('Who is training?',list,OWN.players.length<8?btn('Add a player',()=>renderAccount('add')):'',el('h3','Your account'),el('p',OWN.user.email),box('row',out,save,btn('Delete account',()=>renderAccount('delete'))),note,msg,el('p','Your answers in Decide and the lessons you opened are kept only on this phone, and go away when you sign out.','mute'),privacy());
+  const more=el('details',null,'set'),drop=btn('Delete account',()=>renderAccount('delete'));gone.append(drop);
+  more.append(el('summary','Settings and my data'),el('p','Your answers in Decide and the lessons you opened are kept only on this phone, and go away when you sign out.','mute'),box('row',save),msg,privacy(),el('h3','Delete'),gone);
+  const mine=el('div',null,'row mine');mine.append(el('span',OWN.user.email),out);
+  head('Who is training?',list,OWN.players.length<8?btn('+ Add a player',()=>renderAccount('add'),'wide'):'',btn(`Go on as ${OWN.player.nick}`,()=>show('home'),'go wide'),mine,note,more);
 }
 // After signing in or out, or choosing another player: everything on the screen belongs to that player.
 async function entered(){

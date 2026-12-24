@@ -25,6 +25,7 @@ function renderHome(){
 function deeper(){if(!window.claude&&!history.state?.deep)try{history.pushState({deep:1},'')}catch{}}
 addEventListener('popstate',()=>{
   if(tab=='home'||history.state?.deep)return;
+  if(tab=='account'&&$('p-account').dataset.sub){renderAccount();return deeper()}
   if(innerWidth<900&&$('stage').offsetWidth){if(tab=='decide'&&D)leaveRound();else $('shut').onclick()}else if(PART[tab]&&PART[tab]!=tab)show(PART[tab]);else return show('home');
   deeper();
 });
