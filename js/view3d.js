@@ -67,7 +67,7 @@ const foot=s=>({s,x:0,z:0,y:0,yaw:0,pitch:0,down:true,u:0,dur:.3,ax:0,az:0,ayaw:
 
 /* ----- walking and running: a foot that carries weight never moves ----- */
 const side=(m,s,w)=>({x:m.x-Math.sin(m.yaw+Math.PI/2)*-s*w,z:m.z-Math.cos(m.yaw+Math.PI/2)*-s*w}); // s=1 is the left foot
-function placeMan(m,x,z,yaw){Object.assign(m,{x,z,yaw,vx:0,vz:0,v:0,acc:0,run:false,py:.93,off:{x:0,z:0}});for(const f of m.feet){const p=side(m,f.s,.12);Object.assign(f,{x:p.x,z:p.z,y:0,yaw,pitch:0,down:true})}}
+function placeMan(m,x,z,yaw){Object.assign(m,{dive:null,x,z,yaw,vx:0,vz:0,v:0,acc:0,run:false,py:.93,off:{x:0,z:0}});for(const f of m.feet){const p=side(m,f.s,.12);Object.assign(f,{x:p.x,z:p.z,y:0,yaw,pitch:0,down:true})}}
 function lift(f,dur,timed){Object.assign(f,{down:false,u:0,dur,ax:f.x,az:f.z,ayaw:f.yaw,apitch:f.pitch,ay:f.y,timed})}
 function moveMan(m,x,z,yaw,dt,kick,soon){ // soon(s): where the body will be in s seconds, so a foot lands under it
   if(dt<=0)return;
@@ -161,6 +161,30 @@ function makePlan(f){
   else{plan.t1=1.6;for(let i=0;i<8;i++){const D=dist(route(to,plan.t1));plan.t1=plan.t0+Math.max(.35,D/(11+D*.22))}}
   plan.t1=Math.min(plan.t1,last);
   if(plan.to&&!plan.save){const q=catchPoint(to,plan.t1);plan.end=V(q.x,.11,q.z)}
+  if(plan.hard)planDive(p,from);
+}
+/* ----- a goalkeeper in the air, for lessons and for the match ----- */
+const aside=(e,tau)=>e.stand?0:e.way*e.go*smooth((tau+.45)/.5)*(1-smooth((tau-.5)/.7)); // how far a dive has moved him along the goal line
+// e: way (1 or -1 along the goal line), go (how far), high (how high his hands are). tau: 0 when the ball arrives. r already holds his place, with aside().
+function fly(m,e,tau,r,yaw){
+  if(tau<-.45||tau>.74)return land(m);
+  const w=smooth((tau+.42)/.36)*(1-smooth((tau-.32)/.42)),left=Math.sin(-yaw)*e.way,roll=-left*1.4,up=Math.max(.22,e.high-.12),h=tau<0?mix(.8,up,smooth((tau+.4)/.4)):mix(up,.17,smooth(tau/.26)); // left: 1 when the dive goes to his own left
+  m.dive={w,roll,h,t:tau,hand:V(r.x+Math.sin(yaw)*.12,Math.max(.12,h+Math.cos(roll)*1.12),r.z+e.way*Math.sin(Math.abs(roll))*1.12)};
+  for(const f of m.feet){const q=side({x:r.x,z:r.z,yaw},f.s,.12);Object.assign(f,{x:q.x,z:q.z,y:0,yaw,pitch:0,down:false,timed:false})}
+  return{own:()=>true,free:true,yaw};
+}
+function land(m){if(m.dive){m.dive=null;for(const f of m.feet){const q=side(m,f.s,.12);Object.assign(f,{x:q.x,z:q.z,y:0,yaw:m.yaw,pitch:0,down:true,timed:false})}}return null}
+// A shot in a lesson: a goal goes just past his hands, a shot from near that he saves goes to his side, a shot from far he simply catches.
+function planDive(p,from){
+  const who=plan.save?plan.to:(from[0]=='A'?'B':'A')+1;if(!men[who]||from==who)return;
+  if(plan.save){
+    const flight=plan.t1-plan.t0;if(flight<.25||Math.hypot(plan.end.x-p.x,plan.end.z-p.z)>22)return;
+    const k=route(who,plan.t1),yaw=who[0]=='B'?-Math.PI/2:Math.PI/2,to=w=>({x:k.x+Math.sin(yaw)*.12,z:k.z+w*1.78}),room=w=>{const e=to(w),dx=e.x-p.x,dz=e.z-p.z,l=dx*dx+dz*dz;let n=9;for(const id in men)if(id[0]!=from[0]&&id!=who){const q=route(id,plan.t0+flight/2),u=clamp(((q.x-p.x)*dx+(q.z-p.z)*dz)/l,0,1);n=Math.min(n,Math.hypot(p.x+dx*u-q.x,p.z+dz*u-q.z))}return Math.min(n,1.2)-Math.abs(e.z)*.05};
+    const way=room(1)>room(-1)?1:-1,e=to(way);plan.end=V(e.x,.97,e.z);plan.dive={who,t:plan.t1,way,go:.7,high:.9,yaw};return;
+  }
+  let u=.8,k;for(let i=0;i<4;i++){k=route(who,plan.t0+u*(plan.t1-plan.t0));u=clamp((k.x-p.x)/((plan.end.x-p.x)||1),0,1)}
+  if(u<.15)return; // already past him
+  const d=mix(p.z,plan.end.z,u)-k.z,far=Math.abs(d);plan.dive={who,t:plan.t0+u*(plan.t1-plan.t0),way:(Math.sign(d)||1)*(far<1.6?-1:1),go:far<1.6?.9:clamp(far-1.75,.2,2.4),high:.45,yaw:who[0]=='B'?-Math.PI/2:Math.PI/2}; // near: he guessed the wrong side
 }
 function heading(id,t){const a=route(id,t-.06),b=route(id,t+.06),d=Math.hypot(b.x-a.x,b.z-a.z);return d>.06?Math.atan2(b.x-a.x,b.z-a.z):null}
 function catchPoint(id,t){const p=route(id,t),h=heading(id,t)??Math.atan2(B.p.x-p.x,B.p.z-p.z);return{x:p.x+Math.sin(h)*.5,z:p.z+Math.cos(h)*.5}}
@@ -180,6 +204,8 @@ function advance(dt,t){
     if(id==ks&&tau<.22&&tau>-.6)yaw=plan.hard?mix(yaw,yaw+angle(plan.dir-yaw),.6):plan.dir;
     m.armUp=0;m.lean=0;m.grab=mix(m.grab||0,B.hands&&B.owner==id||plan.save&&id==plan.to&&tau>.1?1:0,1-Math.exp(-dt*10));
     if(id==ks&&tau>-.34&&tau<.34){const h=plan.hard&&route(ks,plan.t0);plan.hit??=h?{x:h.x+Math.sin(plan.dir)*.3,z:h.z+Math.cos(plan.dir)*.3}:{x:plan.b0.x,z:plan.b0.z};kick=kickLeg(m,tau,plan);m.armUp=smooth(1-Math.abs(tau)/.34);m.lean=tau<0?-.05:.06}
+    const e=plan.dive,own=e&&e.who==id&&(m.armUp=.5*smooth((t-e.t+1)/.4)*(1-smooth((t-e.t)/.5)),r.z+=aside(e,t-e.t),fly(m,e,t-e.t,r,e.yaw));if(!own&&m.dive)land(m);
+    if(own){m.vx=m.vz=m.v=0;m.x=r.x;m.z=r.z;m.yaw+=clamp(angle(e.yaw-m.yaw),-8*dt,8*dt);m.lookYaw+=(clamp(angle(Math.atan2(B.p.x-m.x,B.p.z-m.z)-m.yaw),-1,1)-m.lookYaw)*(1-Math.exp(-dt*8));continue}
     const p0=route(id,t);
     moveMan(m,r.x,r.z,yaw,dt,kick,s=>{const p=route(id,t+s);return{x:p.x-p0.x,z:p.z-p0.z}});
     m.lookYaw+=(angle(Math.atan2(B.p.x-m.x,B.p.z-m.z)-m.yaw)-m.lookYaw)*(1-Math.exp(-dt*8));
@@ -312,7 +338,7 @@ function aimCamera(dt,cut){
     const f=plan.f,pts=[{x:B.p.x,z:B.p.z}];
     for(const id in men){const m=men[id],a=f.from.pos[id],c=f.pos[id],to={x:wx(c[0]),z:wz(c[1])},moved=Math.hypot(wx(a[0])-to.x,wz(a[1])-to.z),keeper=id.slice(1)=='1',main=id==B.owner||id==plan.kicker||id==plan.to||id==plan.take;
       if(main||(S.k<1||quiz?!keeper||near2(m,B.p)<32:!keeper&&(id[0]=='A'&&(moved>1.5||f.ball[0]=='B')||moved>1.5&&near2(m,B.p)<16||near2(m,B.p)<9)))pts.push({x:m.x,z:m.z},to)}
-    if(plan.shot)pts.push({x:plan.end.x,z:plan.end.z});
+    if(plan.shot)pts.push({x:plan.end.x,z:plan.end.z});if(plan.dive){const m=men[plan.dive.who];pts.push({x:m.x,z:m.z})}
     let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of pts){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z)}
     l=V((x0+x1)/2,.9,mix(z0,z1,.6));d=distance(pts,l);const c=place3(d);e=V(l.x+c.x,l.y+c.y,l.z+c.z);
   }
@@ -388,4 +414,4 @@ export function match(dt,real){
   return matchFrame(dt,real,takeJump(),camera);
 }
 export const says=matchSays;
-export{V,clamp,mix,smooth,angle,men,B,ball,ring,cam,cast,side,placeMan,moveMan,kickLeg,apart,hold,carry,spin,pose,showBall,showLabel,setCamera,moveCamera,paint,ren};
+export{V,clamp,mix,smooth,angle,men,B,ball,ring,cam,cast,side,placeMan,moveMan,kickLeg,apart,aside,fly,hold,carry,spin,pose,showBall,showLabel,setCamera,moveCamera,paint,ren};

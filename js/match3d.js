@@ -1,7 +1,7 @@
 /* ---------- THE MATCH IN 3D ----------
    The match engine (js/match.js) decides everything and is not changed here. This file runs it about 3 seconds ahead, writes down what happened,
    and shows it a little later. So it knows that a shot, tackle or save is coming, and the body can start to move in time. */
-import{V,clamp,mix,smooth,angle,men,B,ball,ring,cam,cast,side,placeMan,moveMan,kickLeg,apart,hold,carry,spin,pose,showBall,showLabel,setCamera,paint,ren}from'./view3d.js';
+import{V,clamp,mix,smooth,angle,men,B,ball,ring,cam,cast,side,placeMan,moveMan,kickLeg,apart,aside,fly,hold,carry,spin,pose,showBall,showLabel,setCamera,paint,ren}from'./view3d.js';
 import{follow,named}from'./follow3d.js';
 const AHEAD=3.2,STEP=1/30,PULL=3;
 const slip=(j,t)=>{const l=.7+Math.min(1.3,Math.hypot(j.dx,j.dz)*.3);return smooth((t-j.t+l)/(l+.5))}; // a jump of one player becomes a run that starts before it
@@ -112,20 +112,13 @@ function advance(dt){
   return cut;
 }
 const thrown=(seg,e)=>(seg.throws||[]).some(h=>h.who==e.who&&Math.abs(h.till-e.t)<.02);
-const aside=(e,tau)=>e.stand?0:e.way*e.go*smooth((tau+.45)/.5)*(1-smooth((tau-.5)/.7)); // how far a dive has moved him along the goal line
 // The goalkeeper and a ball that comes to the goal line. Catches it standing when it is near, otherwise dives.
 function save(m,e,r,dt){
   const tau=at(e),k=e.who;
   if(!e.ready){e.ready=true;const p=where(k,e.t),d=e.z-p.z,far=Math.abs(d);e.stand=far<.75&&!e.goal&&e.y<2;
-    e.way=(Math.sign(d)||1)*(e.goal&&far<1?-1:1);e.go=e.goal?far<1?.9:Math.max(.2,far-1.75):Math.max(.15,far-1.05);e.high=clamp(e.goal?e.y*.7:e.y,.25,1.75)}
+    e.way=(Math.sign(d)||1)*(e.goal&&far<1.6?-1:1);e.go=e.goal?far<1.6?.9:Math.max(.2,far-1.75):Math.max(.15,far-1.05);e.high=clamp(e.goal?e.y*.7:e.y,.25,1.75)}
   if(e.stand||tau<-.45||tau>1.2)return m.dive=null;
-  const w=smooth((tau+.42)/.36)*(1-smooth((tau-.32)/.42)),yaw=G.P[k].t?-Math.PI/2:Math.PI/2,left=Math.sin(-yaw)*e.way; // left: 1 when the dive goes to his own left
-  r.z+=aside(e,tau);
-  if(tau>.74){if(m.dive){m.dive=null;for(const f of m.feet){const q=side(m,f.s,.12);Object.assign(f,{x:q.x,z:q.z,y:0,yaw:m.yaw,pitch:0,down:true,timed:false})}}return null}
-  const roll=-left*1.4,h=tau<0?mix(.8,Math.max(.22,e.high-.12),smooth((tau+.4)/.4)):mix(Math.max(.22,e.high-.12),.17,smooth(tau/.26)),a=roll*w;
-  m.dive={w,roll,h,t:tau,hand:V(r.x+Math.sin(yaw)*.12,Math.max(.12,h+Math.cos(roll)*1.12),r.z+e.way*Math.sin(Math.abs(roll))*1.12)};
-  for(const f of m.feet){const q=side({x:r.x,z:r.z,yaw},f.s,.12);Object.assign(f,{x:q.x,z:q.z,y:0,yaw,pitch:0,down:false,timed:false})}
-  return{own:()=>true,free:true,yaw};
+  r.z+=aside(e,tau);return fly(m,e,tau,r,G.P[k].t?-Math.PI/2:Math.PI/2);
 }
 // Sliding tackle: both feet forward along the grass, then up again.
 function slide(m,tau,e){
