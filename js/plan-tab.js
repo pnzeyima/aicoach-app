@@ -18,7 +18,7 @@ $('m-test').onclick=()=>{
     w.onmessage=e=>{if(test!=me)return;lists[e.data.plan].push(...e.data.list);if(count()<all)return next();stopTest();showTest(plans,lists.map(l=>sumUp(l.sort((a,b)=>a.seed-b.seed))))};next();
   }}catch{fail()}
 };
-function watch(c,seed,skip=0){begin({...c,seed,skip});mode='match';playing=true;$('advice').hidden=true;stats();ui();text();$('panes').scrollTop=0}
+function watch(c,seed,skip=0){formWas??=cfg();setForm(c);prep=false;layout();begin({...c,seed,skip});mode='match';playing=true;$('advice').hidden=true;stats();ui();text();$('panes').scrollTop=0}
 
 /* ----- the result ----- */
 const NS='http://www.w3.org/2000/svg',svg=(tag,at,...kids)=>{const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);e.append(...kids);return e};

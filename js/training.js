@@ -23,4 +23,4 @@ function plan(){
   ls.set(my('prof'),Object.fromEntries(TF.map(k=>[k,$(k).value])));
 }
 for(const k of TF)$(k).onchange=plan;
-$('plan').onclick=e=>{const d=e.target.dataset;if(d.d)loadScene(DRILLS[d.d]);if(d.h){const l={f:$('t-foc').value,how:d.h,at:Date.now()};log.push(l);log=log.slice(-60);ls.set(my('log'),log);AI.saveSession(l);plan();const m=document.createElement('p');m.textContent='Saved. The next session on this skill will adapt.';e.target.parentNode.after(m)}};
+$('plan').onclick=e=>{const d=e.target.dataset;if(d.d){drill=true;layout();loadScene(DRILLS[d.d])}if(d.h){const l={f:$('t-foc').value,how:d.h,at:Date.now()};log.push(l);log=log.slice(-60);ls.set(my('log'),log);AI.saveSession(l);plan();const m=document.createElement('p');m.textContent='Saved. The next session on this skill will adapt.';e.target.parentNode.after(m)}};

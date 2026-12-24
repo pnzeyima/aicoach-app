@@ -50,7 +50,7 @@ function setup(){
     pickList('Players','d-size',[[5,'5 v 5'],[7,'7 v 7'],[9,'9 v 9'],[11,'11 v 11']],s.size,v=>{s.size=+v;s.f=FORMS[v][0];s.min=DAYMIN[v];changed()}),
     pickList('Formation','d-f',FORMS[s.size].map(x=>[x,x]),s.f,v=>set('f',v)),
     pickList('Parts','d-parts',[[2,'2 halves'],[4,'4 quarters'],[3,'3 parts'],[1,'1 part']],s.parts,v=>set('parts',+v)));
-  const l=el('label','Minutes in each part'),n=el('input');Object.assign(n,{id:'d-min',type:'number',min:1,max:60,value:s.min});n.onchange=()=>set('min',cl(Math.round(+n.value)||20,1,60));l.append(n);g.append(l,
+  const l=el('label','Minutes in each part'),n=el('input');Object.assign(n,{id:'d-min',type:'number',min:1,max:60,value:s.min});n.onchange=()=>set('min',cl(Math.round(+n.value)||20,1,60));l.append(n);stepper(n,5);g.append(l,
     pickList('When to change','d-when',[['auto','During play, fair'],['breaks','Only in the breaks']],s.when,v=>set('when',v)));
   if(h.length)for(let p=0;p<s.parts;p++)g.append(pickList(s.parts==1?'In goal':'In goal, '+PARTS[s.parts][p],'d-g'+p,h.map(id=>[id,nameOf(id)]),G[p],v=>{const old=G[p],a=[...G];for(let q=p;q<a.length;q++)if(!p||q==p||a[q]==old&&p)a[q]=v;s.goal=a;changed()}));
   const out=[el('h2','Match day'),el('p','Your line-up, the changes, and fair minutes for everyone. Works without internet.','mute'),who];

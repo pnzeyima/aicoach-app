@@ -71,7 +71,7 @@ nav button[aria-selected=true]{border-color:var(--sun)}
 .two{margin:12px 0}.two button{flex:1}.two [aria-pressed=true]{background:var(--soft);border-color:var(--ink)}.who{flex-wrap:nowrap;margin-bottom:8px}.who .item{margin:0;overflow-wrap:anywhere}
 .bad{color:var(--red);font-weight:500}.bad:empty{display:none}#p-account form+button,#p-account h3{margin-top:14px}details{margin:8px 0}summary{min-height:44px;padding:9px 0;font-weight:600;cursor:pointer}details ul{margin:0;padding-left:20px}details li{margin:6px 0}
 /* match day */
-@media(max-width:899px){#app.form #stage{display:none}}.dsw{margin:0 0 14px}.dsw button{flex:1;padding:8px 6px}.dsw [aria-pressed=true]{background:var(--soft);border-color:var(--ink)}
+@media(max-width:899px){#app.form #stage{display:none}#side nav{order:2;border:0;border-top:1px solid var(--line)}#side nav button{border-bottom:0;border-top:4px solid transparent;min-height:50px}#side nav button[aria-selected=true]{border-color:var(--sun);background:var(--soft)}}.dsw{margin:0 0 14px}.dsw button{flex:1;padding:8px 6px}.dsw [aria-pressed=true]{background:var(--soft);border-color:var(--ink)}
 .add{flex-wrap:nowrap}.add button{flex:none}.chipsd{margin-top:10px}.chipsd button{max-width:100%;overflow-wrap:anywhere}.chipsd [aria-pressed=true]{border-color:var(--ink)}.chipsd .off{color:var(--mute);text-decoration:line-through;font-weight:400}
 .pit{background:#0b4f2a;border:2px solid #ffffff88;outline:6px solid #0b4f2a;border-radius:4px;margin:12px 6px;padding:8px 2px;display:flex;flex-direction:column;gap:12px}.ln{display:flex;justify-content:space-evenly;gap:4px}
 .pl{flex:0 1 92px;min-height:48px;padding:3px 4px;background:var(--sun);color:#161616;border:2px solid transparent;line-height:1.15;font-size:15px}.pl span,.pl small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl small{font-weight:500;font-size:13px;min-height:15px;font-variant-numeric:tabular-nums}
@@ -80,3 +80,7 @@ nav button[aria-selected=true]{border-color:var(--sun)}
 .dpick{min-height:84px}#p-day>.wide{min-height:56px;font-size:18px}#p-day>details,#p-day>button{margin-top:12px}#p-day details .row{margin:8px 0}#p-day{max-width:620px}
 #p-day h3{margin:0 0 8px}.dp h3{margin-top:14px!important}#p-day .dclock+.row button{padding:8px 11px}
 #newer{border:0;border-radius:0;background:var(--sun);color:#161616;flex:none}
+/* match form: .pre only while setting up, .post only after the kick-off */
+.prep .post,#p-sim:not(.prep) .pre{display:none}.dot{font-size:19px;display:flex;align-items:center;gap:7px;margin-top:6px}.dot::before{content:'';width:12px;height:12px;border-radius:50%;background:#e9b800}.dot.b::before{background:#2857d9}#p-sim .row{margin:8px 0}
+#stage{position:relative}#shut{position:absolute;right:8px;top:8px;width:44px;padding:0;font-size:26px;line-height:1;background:#0b4f2acc;color:#fff;border-color:#ffffff66;border-radius:50%}@media(min-width:900px){#shut{display:none}}
+.step{display:flex;gap:4px}.step input{order:1;text-align:center;flex:1;padding:8px 2px;appearance:textfield;-moz-appearance:textfield}.step input::-webkit-inner-spin-button{appearance:none;margin:0}.step button{flex:0 0 44px;padding:0;font-size:22px;line-height:1}.step button:last-child{order:2}
