@@ -1,7 +1,8 @@
 /* ---------- HOW GOOD CAN THE PICTURE BE ON THIS PHONE? ----------
    Level 0 is the best picture, level 4 the lightest. Every picture reports how long it took; add() answers with what to do:
    'change' (level is new), 'stop' (even the lightest is too slow) or nothing. No drawing here, so it can be tested alone. */
-export const LEVELS=[{ratio:2,shadow:true},{ratio:1.4,shadow:true},{ratio:1.4,shadow:true,simple:true},{ratio:1,simple:true},{ratio:.75,simple:true,flat:true}];
+// ratio: how many dots for each point of the page. It is never below 2 (HD): a slow phone first loses shadows and fine shapes, never the sharp picture.
+export const LEVELS=[{ratio:4,shadow:true},{ratio:2.5,shadow:true},{ratio:2.5,shadow:true,simple:true},{ratio:2,simple:true},{ratio:2,simple:true,flat:true}];
 const LAST=LEVELS.length-1,WEEK=7*864e5;
 export function makeQuality(saved,now=Date.now()){
   const old=saved&&now-saved.day<WEEK&&now>=saved.day&&Number.isInteger(saved.level)&&saved.level>=0&&saved.level<=LAST; // after a week it tries again from the start

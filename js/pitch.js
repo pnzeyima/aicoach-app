@@ -1,12 +1,14 @@
 /* ---------- DRAWING ---------- */
 const cv=$('cv'),g=cv.getContext('2d');let cw=0,ch=0,cam=52,crowd=null;
-const roObj=new ResizeObserver(()=>{const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);if(!r.width)return;cw=r.width;ch=r.height;cv.width=cw*d;cv.height=ch*d;g.setTransform(d,0,0,d,0,0);crowd=null;draw()});roObj.observe(cv);
+// One dot of the drawing for every dot of the screen, so that it is always sharp.
+function sharp(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,4);if(!r.width)return;cw=r.width;ch=r.height;cv.width=Math.round(cw*d);cv.height=Math.round(ch*d);g.setTransform(cv.width/cw,0,0,cv.height/ch,0,0);crowd=null;draw()}
+const roObj=new ResizeObserver(sharp);roObj.observe(cv);addEventListener('resize',()=>{if(cw&&Math.abs(cv.width-cw*Math.min(devicePixelRatio||1,4))>1)sharp()});
 let L=105,W=68,GW=7.32,ppm=8,zoomed=null; // zoomed: a small exercise is seen from close by, {x,y,vis,H}: its middle, and how many metres fit in the picture
 function pr(x,y){if(zoomed&&board){const s=Math.min((cw-20)/zoomed.vis,(ch-14)/zoomed.H);return[cw/2+(x-zoomed.x)*s,ch/2+(y-zoomed.y)*s,s]}if(board){const s=Math.min((cw-20)/(L+4),(ch-14)/(W+2));return[cw/2+(x-L/2)*s,ch/2+(y-W/2)*s,s]}
   const k=1/(1+(1-(zoomed?(y-zoomed.y)/zoomed.H+.5:y/W))*.62),k0=1/1.62;return[cw/2+(x-cam)*ppm*k,ch*(.23+.72*(k-k0)/(1-k0)),ppm*k]}
 function path(pts,fill,stroke,w){g.beginPath();pts.forEach((p,i)=>{const q=pr(...p);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=w||1.6;g.stroke()}}
-const arc=(x,y,r,a,b)=>Array.from({length:33},(_,i)=>{const t=a+(b-a)*i/32;return[x+Math.cos(t)*r,y+Math.sin(t)*r]});
-function drawCrowd(){const c=document.createElement('canvas');c.width=900;c.height=80;const h=c.getContext('2d');h.fillStyle='#12241b';h.fillRect(0,0,900,80);const col=['#ffd21f','#2857d9','#e8e2d4','#c7462f','#7a8c80','#33463b'];for(let y=6;y<80;y+=8)for(let x=(y%16)/2;x<900;x+=8){h.fillStyle=col[(R()*R()*0+R()*6)|0];h.globalAlpha=.55+y/200;h.beginPath();h.arc(x+R()*2,y+R()*2,2.7,0,7);h.fill()}return c}
+const arc=(x,y,r,a,b)=>Array.from({length:97},(_,i)=>{const t=a+(b-a)*i/96;return[x+Math.cos(t)*r,y+Math.sin(t)*r]});
+function drawCrowd(){const c=document.createElement('canvas');c.width=2700;c.height=240;const h=c.getContext('2d');h.scale(3,3);h.fillStyle='#12241b';h.fillRect(0,0,900,80);const col=['#ffd21f','#2857d9','#e8e2d4','#c7462f','#7a8c80','#33463b'];for(let y=6;y<80;y+=8)for(let x=(y%16)/2;x<900;x+=8){h.fillStyle=col[(R()*R()*0+R()*6)|0];h.globalAlpha=.55+y/200;h.beginPath();h.arc(x+R()*2,y+R()*2,2.7,0,7);h.fill()}return c}
 function pitch(){
   g.fillStyle='#2b8a3e';g.fillRect(0,0,cw,ch);
   if(!board){crowd??=drawCrowd();const h=ch*.155,o=((cam*2.2)%900+900)%900;for(let x=-o;x<cw;x+=900)g.drawImage(crowd,x,0,900,h);

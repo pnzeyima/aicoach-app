@@ -10,7 +10,7 @@ const smooth=u=>{u=clamp(u,0,1);return u*u*(3-2*u)},angle=a=>Math.atan2(Math.sin
 let S={k:1,x:50,y:50}; // drills are drawn big on the board; here they get their real size around their own middle
 const wx=x=>(S.x+(x-S.x)*S.k-50)*1.05,wz=y=>(S.y+(y-S.y)*S.k-50)*.68,X=V(1,0,0),Y=V(0,1,0),Z=V(0,0,1);
 const coneSkin=new T.MeshStandardMaterial({color:'#ff6a1f',roughness:.7});
-let ren,world,cam,sun,ball,ring,aids,cones,you,body,men={},pool={},shown=null,step=-1,lastT=0,plan=null,camera='tv',jump=false,simple=null,grade=makeQuality(ls.get('quality3',null)),lastPaint=0;
+let ren,world,cam,sun,ball,ring,aids,cones,you,body,men={},pool={},shown=null,step=-1,lastT=0,plan=null,camera='tv',jump=false,simple=null,grade=makeQuality(ls.get('quality4',null)),lastPaint=0;
 const look=V(),eye=V(),B={p:V(),err:V(),rest:true,owner:null,hands:false};
 
 /* ----- the player model (made by tools/make-player.py) ----- */
@@ -24,13 +24,13 @@ async function loadBody(file){
 const KITS={A:{shirt:'#ffd21f',ink:'#17181a',trim:'#17181a',shorts:'#1b1d20',socks:'#ffd21f'},B:{shirt:'#2450d0',ink:'#ffffff',trim:'#ffffff',shorts:'#f4f6fb',socks:'#2450d0'},A1:{shirt:'#e2502f',ink:'#ffffff',trim:'#17181a',shorts:'#17181a',socks:'#e2502f'},B1:{shirt:'#b6e04a',ink:'#17181a',trim:'#17181a',shorts:'#17181a',socks:'#b6e04a'}};
 const SKINS=['#7a4a2b','#9a6440','#c98f62','#e6b894','#5b3722'],HAIR=['#15100d','#1d1512','#2a1b12','#4a3018','#100c0a'];
 function shirtPicture(k,n){
-  const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');g.scale(.5,.5);g.fillStyle=k.shirt;g.fillRect(0,0,1024,512);
+  const c=document.createElement('canvas');c.width=768;c.height=384;const g=c.getContext('2d');g.scale(.75,.75);g.fillStyle=k.shirt;g.fillRect(0,0,1024,512);
   for(const x of[256,768]){g.fillStyle=k.trim;g.globalAlpha=.9;g.fillRect(x-124,0,12,512);g.fillRect(x+112,0,12,512);g.globalAlpha=1}
   g.fillStyle=k.trim;g.fillRect(0,0,1024,20);
   g.fillStyle=k.ink;g.textAlign='center';g.textBaseline='middle';
   const num=(x,y,s)=>{g.save();g.translate(x,y);g.scale(.8,1.03);g.font=`700 ${s}px "Barlow Condensed",sans-serif`;g.fillText(n,0,0);g.restore()};num(768,205,265);num(290,150,90);
   g.fillStyle='#fff';g.fillRect(0,496,16,16); // everything that is not a shirt reads this white corner
-  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t;
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t;
 }
 function makeMan(id){
   const n=+id.slice(1),k=KITS[id]||KITS[id[0]],q=(n*7+(id[0]=='B')*3)%5,cols=[SKINS[q],'#ffffff',k.shorts,k.socks,n%3?'#17181a':'#e9edf2',HAIR[q]].map(c=>new T.Color(c));
@@ -266,16 +266,16 @@ function carry(dt,aimed=0,hit){
 }
 
 /* ----- pitch, stadium, light ----- */
-function canvasTexture(w,h,paint,rx=1,ry=1){const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'));const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;return t}
+function canvasTexture(w,h,paint,rx=1,ry=1){const c=document.createElement('canvas'),g=c.getContext('2d');c.width=w*2;c.height=h*2;g.scale(2,2);paint(g);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=16;return t}
 function build(){
   world=new T.Scene();world.background=new T.Color('#a9cfe8');world.fog=new T.Fog('#a9cfe8',150,380);
   world.add(new T.HemisphereLight('#eaf4ff','#5d8a4a',1.7));sun=new T.DirectionalLight('#fff3da',2.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:5,far:90});sun.shadow.bias=-.0006;sun.shadow.normalBias=.02;world.add(sun,sun.target);
-  const grass=canvasTexture(1024,512,g=>{for(let i=0;i<2;i++){g.fillStyle=i?'#4c9a3e':'#408c36';g.fillRect(i*512,0,512,512)}for(let i=0;i<26000;i++){g.fillStyle=`rgba(${R()<.5?'20,60,15':'150,205,100'},${.05+R()*.1})`;g.fillRect(R()*1024,R()*512,1.5,2+R()*4)}},10,8);
+  const grass=canvasTexture(1024,512,g=>{for(let i=0;i<2;i++){g.fillStyle=i?'#4c9a3e':'#408c36';g.fillRect(i*512,0,512,512)}for(let i=0;i<60000;i++){g.fillStyle=`rgba(${R()<.5?'20,60,15':'150,205,100'},${.05+R()*.1})`;g.fillRect(R()*1024,R()*512,1,1.5+R()*3.5)}},10,8);
   mats.grass=grass;
   const around=new T.Mesh(new T.PlaneGeometry(260,200),new T.MeshStandardMaterial({color:'#3c7c33',roughness:1}));around.rotation.x=-Math.PI/2;around.position.y=-.03;around.receiveShadow=true;world.add(around);
   // ball
   ball=new T.Mesh(new T.IcosahedronGeometry(.11,4),new T.MeshStandardMaterial({map:canvasTexture(256,128,g=>{g.fillStyle='#fff';g.fillRect(0,0,256,128);g.fillStyle='#1b1e22';for(let y=0;y<4;y++)for(let x=0;x<6;x++){g.beginPath();g.arc(x*42.7+(y%2)*21,18+y*31,8.5,0,7);g.fill()}}),roughness:.45}));ball.castShadow=true;world.add(ball);ballSpot=spot(.13);
-  ring=new T.Mesh(new T.RingGeometry(.52,.62,40),new T.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.85,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.03;world.add(ring);
+  ring=new T.Mesh(new T.RingGeometry(.52,.62,72),new T.MeshBasicMaterial({color:'#fff',transparent:true,opacity:.85,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.03;world.add(ring);
   aids=new T.Group();cones=new T.Group();you=label('YOU','#ffffff','#14201a',116);world.add(aids,cones,you);cam=new T.PerspectiveCamera(30,1.42,.5,420);lens(30);
 }
 // The pitch and stadium for a match size. Lessons always use the full size.
@@ -285,7 +285,7 @@ function stage(L=105,W=68,GW=7.32){
   if(size3==L+'x'+W)return;size3=L+'x'+W;const l=L/2,w=W/2,k=W/68;
   if(park){park.traverse(o=>{o.geometry?.dispose();if(o.material){o.material.map?.dispose();o.material.userData.twin?.dispose();o.material.dispose()}});world.remove(park)}park=new T.Group();world.add(park);
   const ground=new T.Mesh(new T.PlaneGeometry(L,W+8),new T.MeshStandardMaterial({map:tile(mats.grass,Math.round(L/10.5),8*k),roughness:1}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;park.add(ground);
-  const pts=[],quad=(a,b,w=.06)=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l*w,nz=dx/l*w;pts.push(a[0]+nx,0,a[1]+nz,b[0]+nx,0,b[1]+nz,b[0]-nx,0,b[1]-nz,a[0]+nx,0,a[1]+nz,b[0]-nx,0,b[1]-nz,a[0]-nx,0,a[1]-nz)},line=(...p)=>p.slice(1).forEach((q,i)=>quad(p[i],q)),arc=(x,z,r,a,b)=>{const p=[];for(let i=0;i<=40;i++){const t=a+(b-a)*i/40;p.push([x+Math.cos(t)*r,z+Math.sin(t)*r])}line(...p)};
+  const pts=[],quad=(a,b,w=.06)=>{const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l*w,nz=dx/l*w;pts.push(a[0]+nx,0,a[1]+nz,b[0]+nx,0,b[1]+nz,b[0]-nx,0,b[1]-nz,a[0]+nx,0,a[1]+nz,b[0]-nx,0,b[1]-nz,a[0]-nx,0,a[1]-nz)},line=(...p)=>p.slice(1).forEach((q,i)=>quad(p[i],q)),arc=(x,z,r,a,b)=>{const p=[];const n=r<1?16:96;for(let i=0;i<=n;i++){const t=a+(b-a)*i/n;p.push([x+Math.cos(t)*r,z+Math.sin(t)*r])}line(...p)};
   line([-l,-w],[l,-w],[l,w],[-l,w],[-l,-w]);line([0,-w],[0,w]);arc(0,0,9.15*k,0,7);
   for(const s of[1,-1]){const x=d=>s*(l-d*k),b=20.16*k,c=9.16*k;line([x(0),-b],[x(16.5),-b],[x(16.5),b],[x(0),b]);line([x(0),-c],[x(5.5),-c],[x(5.5),c],[x(0),c]);arc(x(11),0,9.15*k,s>0?Math.PI-.925:-.925,s>0?Math.PI+.925:.925);arc(x(11),0,.12,0,7);goal(s,l,GW/2+.06)}
   const lg=new T.BufferGeometry();lg.setAttribute('position',new T.Float32BufferAttribute(pts,3));lg.setAttribute('normal',new T.Float32BufferAttribute(pts.map((_,i)=>i%3==1?1:0),3));const lines=new T.Mesh(lg,new T.MeshStandardMaterial({color:'#f6faf4',roughness:1,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));lines.position.y=.012;lines.receiveShadow=true;park.add(lines);
@@ -362,7 +362,7 @@ function setCamera(e,l,k,d){
 
 /* ----- used by js/threed.js ----- */
 export async function open(canvas){
-  if(!ren){ren=new T.WebGLRenderer({canvas,antialias:!LEVELS[grade.level].flat,powerPreference:'high-performance'});ren.shadowMap.type=T.PCFShadowMap}
+  if(!ren){ren=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});ren.shadowMap.type=T.PCFShadowMap}
   if(!world){[body]=await Promise.all([loadBody('player.bin'),document.fonts?.load('700 40px "Barlow Condensed"')]);build();applyLevel()}
   shown=null;size();
 }
@@ -405,7 +405,7 @@ function paint(real){
   ren.render(world,cam);
   if(!(real>0))return;
   const now=performance.now(),todo=lastPaint&&grade.add((now-lastPaint)/1000);lastPaint=now; // the real clock, because the main loop never reports more than .05 s
-  if(todo)ls.set('quality3',grade.save());if(todo=='change')applyLevel();if(todo=='stop')dispatchEvent(new Event('slow3d'));
+  if(todo)ls.set('quality4',grade.save());if(todo=='change')applyLevel();if(todo=='stop')dispatchEvent(new Event('slow3d'));
 }
 // Which players are on the pitch. They are made once and used again.
 function cast(ids){
