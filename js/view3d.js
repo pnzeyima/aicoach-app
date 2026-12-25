@@ -417,7 +417,15 @@ const takeJump=()=>{const j=jump;jump=false;return j};
 // A picture of the match. Returns true when the match is over and everything has been shown.
 export function match(dt,real){
   shown=null;for(const m of aids.children){m.geometry.dispose();m.material.dispose()}aids.clear();cones.clear();you.visible=false;stage(G.L,G.W,G.GW);
-  return matchFrame(dt,real,takeJump(),camera);
+  if(pointed)drawPoints();return matchFrame(dt,real,takeJump(),camera);
 }
 export const says=matchSays;
-export{V,clamp,mix,smooth,angle,men,B,ball,ring,cam,cast,side,placeMan,moveMan,kickLeg,apart,aside,fly,hold,carry,spin,pose,showBall,showLabel,setCamera,moveCamera,paint,ren};
+// The coach has stopped the match and points at players: the same colours as pointAt in js/pitch.js. null: nothing.
+let pointed=null;
+export function point(l){pointed=l}
+export const points=()=>pointed;
+function drawPoints(){
+  const l=pointed,a=men[l.who],to=men[l.to],f=men[l.free],q=men[l.foe];if(a&&to)ribbon(a,to,'#ff4a3a',false,.16);if(a&&f)ribbon(a,f,'#ffffff',true,.16);
+  for(const[m,col]of[[q,'#ff4a3a'],[f,'#ffffff']])if(m){const r=new T.Mesh(new T.RingGeometry(.75,1,48),new T.MeshBasicMaterial({color:col,transparent:true,opacity:.9,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.set(m.x,.035,m.z);aids.add(r)}
+}
+export{V,clamp,mix,smooth,angle,men,B,ball,ring,cam,cast,side,placeMan,moveMan,kickLeg,apart,aside,fly,hold,carry,spin,pose,showBall,showLabel,setCamera,moveCamera,paint,ren,near2,distance,place3};

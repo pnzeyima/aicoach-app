@@ -3,6 +3,7 @@
    background (js/plan-worker.js), and later show exactly one of them on the pitch. No screen code here. */
 function numberedDice(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const TICK=1/30;
+let seeStep=()=>{}; // js/talk.js puts the eyes of the coach here; not used for the 200 matches of the plan tester
 // Starts a match. c.seed: repeatable; c.skip: number of steps to jump over first.
 function begin(c){
   if(!c.seed)return newMatch(c);
@@ -13,8 +14,8 @@ function begin(c){
 function roll(dt){if(!G.dice)return step(dt);dice=G.dice;try{step(dt)}finally{dice=null}}
 // For the drawing: a repeatable match needs steps of exactly the same length.
 function play(dt){
-  if(!G.dice){while(dt>0){step(Math.min(dt,TICK));dt-=TICK}return}
-  G.rest=(G.rest||0)+dt;while(G.rest>=TICK&&!G.done){roll(TICK);G.rest-=TICK}
+  if(!G.dice){while(dt>0){step(Math.min(dt,TICK));seeStep();dt-=TICK}return}
+  G.rest=(G.rest||0)+dt;while(G.rest>=TICK&&!G.done){roll(TICK);seeStep();G.rest-=TICK}
 }
 
 const PLAN={cols:6,rows:3,scols:4,srows:5,deep:.42}; // map of lost balls: whole pitch; map of shots: only the part near your goal

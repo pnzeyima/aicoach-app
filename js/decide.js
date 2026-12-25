@@ -49,7 +49,7 @@ function nextSituation(){
 }
 // The pitch calls this when the run-up is over.
 function freeze(){
-  if(!D||scene.s!=D.s)return;
+  if(!D||scene.s!=D.s)return;speak('What do you do?','ask');
   D.phase='ask';D.ms=0;D.limit=ls.get('slow',false)?0:LEVELS[D.level].sec*1000;
   $('p-decide').querySelector('h3').textContent='What do you do?';document.querySelectorAll('.choice').forEach(b=>b.disabled=false);draw();text();
 }
@@ -65,14 +65,15 @@ function answer(k){
   if(D?.phase!='ask')return;
   const q=D.list[D.i],best=CHOICES.find(c=>q[c].q==2),r={id:q.id,type:q.type,q:k?q[k].q:0};if(k)r.ms=Math.round(D.ms);
   decided.push(r);decided=decided.slice(-300);ls.set(my('decide'),decided);D.res.push(r);D.phase='done';
-  playChoice(q,k||best);
+  playChoice(q,k||best,k?`${VERDICT[r.q]}${r.q==2?'':'.'}`:`Time is up. The best choice: ${LABEL[best]}.`);
   const p=$('p-decide'),others=el('div',null,'row'),say=el('div',null,'box v'+r.q);
   say.append(el('h3',k?VERDICT[r.q]:'Time is up'),el('p',k?`${LABEL[k]}: ${q[k].steps.map(s=>s.say).join(' ')}`:`Here is the best choice. ${LABEL[best]}: ${q[best].steps.map(s=>s.say).join(' ')}`));say.setAttribute('role','status');
   if(k)say.append(el('p',`You decided in ${secs(r.ms)}.`,'mute'));
-  for(const c of CHOICES)if(c!=(k||best)){const b=btn(LABEL[c]+(c==best?' (best)':''),()=>{playChoice(q,c);say.replaceChildren(el('h3',`${LABEL[c]}: ${VERDICT[q[c].q].replace('!','').toLowerCase()}`),el('p',q[c].steps.map(s=>s.say).join(' ')))});b.dataset.see=c;others.append(b)}
+  for(const c of CHOICES)if(c!=(k||best)){const b=btn(LABEL[c]+(c==best?' (best)':''),()=>{playChoice(q,c,`${LABEL[c]}: ${VERDICT[q[c].q].replace('!','').toLowerCase()}.`);say.replaceChildren(el('h3',`${LABEL[c]}: ${VERDICT[q[c].q].replace('!','').toLowerCase()}`),el('p',q[c].steps.map(s=>s.say).join(' ')))});b.dataset.see=c;others.append(b)}
   p.replaceChildren(el('h3',q.title),say,btn(D.i+1<D.list.length?'Next situation':'See my result',nextSituation,'go wide'),el('p','See the other choices:','mute'),others);$('panes').scrollTop=0;
 }
-function playChoice(q,k){D.s=sceneOf(q,k);loadScene(D.s);scene.k=1;place(0);ui()}
+// first: what the voice says before the first words of the picture.
+function playChoice(q,k,first){D.s=sceneOf(q,k);loadScene(D.s);voiceFirst=first;scene.k=1;place(0);ui()}
 function endRound(){
   const n=D.res.filter(r=>r.q==2).length,m=D.res.filter(r=>r.ms!=null),p=$('p-decide'),lv=D.level,b=el('div',null,'box');
   b.append(marks(D.res),el('p',`Best choice in ${n} of ${D.res.length} situations${m.length?', '+secs(m.reduce((a,r)=>a+r.ms,0)/m.length)+' on average':''}.`),el('p',n==D.res.length?'Excellent. Try to see it even faster, or go one level up.':n>=3?'Good eye. Play it again and look before you decide.':'Every player learns this step by step. Watch the lesson, then try again.'));

@@ -31,7 +31,8 @@ function auto(){const d=new Date().toDateString();if(AI.canAsk&&ls.get('auto',fa
 // What is known about the player, the match and the notes; the rules of the coach are in js/brain.js.
 const facts=()=>coachFacts({age:$('t-age').value,position:$('t-pos').value,focus:FOCUS[$('t-foc').value][0],minutes:$('t-min').value,has:$('t-eq').selectedOptions[0].text,sessions:log.slice(-6).map(l=>FOCUS[l.f]?.[0]+' '+l.how).join('; '),plan:(w=>w?`${w.list.length} trainings this week (${w.list.map(f=>FOCUS[f][0]).join(', ')}), ${w.did} done`:'')(thisWeek()),tests:SMALL.map(t=>[t,WEEK.result(t,tests())]).filter(x=>x[1]).map(([t,r])=>`${t.t} ${r.first} then ${amount(t,r.best)}`).join('; '),match:matchText(),notes:notes.slice(-8).map(n=>`[${n.topic}] ${n.text.slice(0,600)}`).join('\n')});
 let chat=[],busy=null;const down=()=>{if(tab=='ask')$('panes').scrollTop=1e6}; // only when the chat is on the screen
-function bubble(m){const d=document.createElement('div');d.className='msg'+(m.role=='user'?' me':'');d.textContent=m.show??m.content;$('chat').append(d);if(m.scene)addPlay(d,m.scene);down();return d}
+function bubble(m){const d=document.createElement('div');d.className='msg'+(m.role=='user'?' me':'');d.textContent=m.show??m.content;$('chat').append(d);if(m.role!='user'&&m.content!='Thinking…')hear(d,m.show??m.content);if(m.scene)addPlay(d,m.scene);down();return d}
+function hear(d,t){if(!canSpeak||!t)return;const b=btn('Listen',()=>{if(saying('read')&&hear.b==b)return hush();hear.b=b;if(playing&&mode=='lesson'&&pic){playing=false;ui()}speak(t,'read',true)});b.className='listen';d.append(b)} // reads one answer aloud, also when the voice is off
 function addPlay(d,s){const b=document.createElement('button');b.textContent='Show “'+s.title+'” again';b.onclick=()=>loadScene(s);d.append(b)}
 const ASKS=['Show me how to beat a high press','My 8-year-old loses the ball when dribbling','Build a 7 v 7 match against a stronger team'];
 const DOOR=()=>AI.account?'Lessons, matches and training work without an account. To talk with the coach, sign in first.':'Lessons, matches and training work here. To talk with the coach, open this page in Claude while signed in.';
@@ -44,9 +45,9 @@ async function ask(q){
   try{
     const h=chat.slice(-12);while(h[0].role!='user')h.shift();
     const r=await AI.askCoach(h.map(({role,content})=>({role,content})),facts(),{signal:busy.signal,onText:({text})=>{d.textContent=cut(text)+(text.includes('```')?'\n\nDrawing it on the pitch…':'');down()}});if(mine!=shift)throw{code:'aborted'};
-    const m={role:'assistant',content:r.text,show:cut(r.text)||'Watch the pitch.'},k=r.text.match(/```(scene|match)\s*([\s\S]*?)```/);d.textContent=m.show;
+    const m={role:'assistant',content:r.text,show:cut(r.text)||'Watch the pitch.'},k=r.text.match(/```(scene|match)\s*([\s\S]*?)```/);d.textContent=m.show;hear(d,m.show);
     if(k)try{const o=JSON.parse(k[2]);if(k[1]=='match')doMatch(o);else{m.scene=clean(o);loadScene(m.scene);addPlay(d,m.scene)}}catch{d.textContent+='\n\nI could not draw that one. Ask me to show it again.'}
-    chat.push(m);
+    chat.push(m);if(!k&&tab=='ask')speak(m.show,'read');
   }catch(e){if(mine!=shift){busy=null;$('send').textContent='Ask';return}chat.pop();d.textContent=e?.code=='aborted'||busy.signal.aborted?'Stopped.':why(e);if(!$('q').value)$('q').value=q}
   busy=null;$('send').textContent='Ask';down();
 }

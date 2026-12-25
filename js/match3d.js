@@ -1,7 +1,7 @@
 /* ---------- THE MATCH IN 3D ----------
    The match engine (js/match.js) decides everything and is not changed here. This file runs it about 3 seconds ahead, writes down what happened,
    and shows it a little later. So it knows that a shot, tackle or save is coming, and the body can start to move in time. */
-import{V,clamp,mix,smooth,angle,men,B,ball,ring,cam,cast,side,placeMan,moveMan,kickLeg,apart,aside,fly,hold,carry,spin,pose,showBall,showLabel,setCamera,paint,ren}from'./view3d.js';
+import{V,clamp,mix,smooth,angle,men,B,ball,ring,cam,cast,side,placeMan,moveMan,kickLeg,apart,aside,fly,hold,carry,spin,pose,showBall,showLabel,setCamera,paint,ren,points,near2,distance,place3}from'./view3d.js';
 import{follow,named}from'./follow3d.js';
 const AHEAD=3.2,STEP=1/30,PULL=3;
 const slip=(j,t)=>{const l=.7+Math.min(1.3,Math.hypot(j.dx,j.dz)*.3);return smooth((t-j.t+l)/(l+.5))}; // a jump of one player becomes a run that starts before it
@@ -155,7 +155,7 @@ function hands(seg,i,k){for(let j=i-1;j>=Math.max(seg.a,i-90);j--){const s=momen
 export function matchFrame(dt,real,cut,view){
   if(!M||M.G!==G||M.mark!==G.clock+G.wait){begin();cut=true} // a new match, or it went on in the drawing for a while
   if(M.men!==men){cast(M.id);M.men=men;M.now=null;cut=true} // back from a lesson: our players return to their places
-  while(lastI()*STEP<M.t+dt+AHEAD&&!G.done){roll(STEP);write()}
+  while(lastI()*STEP<M.t+dt+AHEAD&&!G.done){roll(STEP);seeStep();write()}
   if(G.done&&M.end==null)M.end=lastI();
   const over=M.end!=null&&M.t>M.end*STEP+1;
   if(!over){const n=Math.max(M.now?0:1,Math.ceil(dt/.034));for(let i=0;i<n;i++)cut=advance(dt/n)||cut}
@@ -163,11 +163,13 @@ export function matchFrame(dt,real,cut,view){
   for(const d in men)pose(men[d]);
   ball.position.copy(B.p);const o=men[B.owner];ring.visible=!!o;if(o){ring.position.x=o.x;ring.position.z=o.z}
   view=='tv'?camera(real,cut):follow(real,cut,null,view=='eyes');showBall();
-  for(const d in men)showLabel(men[d].tag,men[d],d[0]=='A'?.036:.032,view=='tv'?d==B.owner:named(men[d]));
+  for(const d in men)showLabel(men[d].tag,men[d],d[0]=='A'?.036:.032,view=='tv'?d==B.owner||!!points()&&Object.values(points()).includes(d):named(men[d]));
   let c=1;for(const s of M.segs){if(s.end!=null)c=Math.min(c,Math.abs(M.t-s.till)/.18)}ren.domElement.style.opacity=clamp(c,0,1); // a short dark moment hides the cut
   paint(real);return over;
 }
 function camera(real,cut){
+  const p=points()&&Object.values(points()).map(d=>men[d]).filter(Boolean);if(p?.length){ // the coach explains: everybody he talks about is in the picture
+    const X=p.map(m=>m.x),Z=p.map(m=>m.z),l=V((Math.min(...X)+Math.max(...X))/2,.9,mix(Math.min(...Z),Math.max(...Z),.6)),d=Math.max(22,distance(p,l)),c=place3(d);return setCamera(V(l.x+c.x,l.y+c.y,l.z+c.z),l,1-Math.exp(-real*3),d)}
   const l=G.L/2,small=clamp(G.W/68,.62,1),ahead=B.owner==null?moment(Math.floor(M.t/STEP)+14):null;
   let k=cut?1:1-Math.exp(-real*3),x=ahead&&Math.abs(ahead.bx-B.p.x)<16?mix(B.p.x,ahead.bx,.6):B.p.x,z=B.p.z;
   const a=M.E.findLast(e=>e.type=='arrive'&&e.seg==M.now&&at(e)>-1.3&&at(e)<1.3),g=M.now.goal,hero=g&&at(g)>1.1&&men[M.id[g.who]];

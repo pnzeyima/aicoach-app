@@ -77,10 +77,15 @@ function closeUp(sx,sy){
   return{x:l<r?cl(sx(scene.b.x),l,r):(sx(a)+sx(b))/2,y:sy(d)+.5-H*.38,vis,H}; // one or two players: closer, and the picture goes with the ball
 }
 function trail(w,Z,sx,sy,col){const M=metres(Z.k),q=w.P.map(p=>{const[x,y]=M.back(p);return pr(sx(x),sy(y))});g.strokeStyle=g.fillStyle=col;g.lineWidth=2.4;g.setLineDash([7,6]);g.beginPath();q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();g.setLineDash([]);const e=q.at(-1),b=q.at(-4)||q[0],an=Math.atan2(e[1]-b[1],e[0]-b[0]);g.beginPath();g.moveTo(e[0]+Math.cos(an)*4,e[1]+Math.sin(an)*4);for(const d of[2.6,-2.6])g.lineTo(e[0]+Math.cos(an+d)*9,e[1]+Math.sin(an+d)*9);g.fill()}
+// The coach shows: the way of the ball in red, the better choice in white, and rings around the two players who matter.
+function pointAt(l,P){
+  const o=k=>l[k]&&P.find(p=>(p.t?'B':'A')+p.n==l[k]),a=o('who'),t=o('to'),f=o('free'),q=o('foe'),mark=(p,col)=>{const[x,y,s]=pr(p.x,p.y),r=board?cl(s*1.9,7.5,17)*1.5:s*tall()*.42;g.strokeStyle=col;g.lineWidth=3.5;g.beginPath();g.ellipse(x,y,r,board?r:r*.4,0,0,7);g.stroke()};
+  if(a&&t)arrow([a.x,a.y],[t.x,t.y],0,'#ff4a3a');if(a&&f)arrow([a.x,a.y],[f.x,f.y],1,'#fff');if(q)mark(q,'#ff4a3a');if(f)mark(f,'#fff');
+}
 function draw(){
   if(!cw)return;const M=mode=='match'&&G;[L,W,GW]=M?[G.L,G.W,G.GW]:DIM[11];
   const Z=M?null:scene?.S,sx=x=>(Z?Z.x+(x-Z.x)*Z.k:x)*L/100,sy=y=>(Z?Z.y+(y-Z.y)*Z.k:y)*W/100;zoomed=Z&&Z.k<1?closeUp(sx,sy):null;let P,b,hold=null;
-  if(M){P=G.P;b=shownBall(G);hold=b.o;for(const p of P){const o=hyp(p.vx,p.vy)>.8?[p.vx,p.vy]:[b.x-p.x,b.y-p.y];let a=Math.atan2(o[1],o[0])-(p.face??=p.t?Math.PI:0);p.face+=Math.atan2(Math.sin(a),Math.cos(a))*(playing?.2:0)}}else if(scene){P=scene.P.map(p=>({...p,x:sx(p.x),y:sy(p.y)}));b={x:sx(scene.b.x),y:sy(scene.b.y),z:scene.b.z}}else return;
+  const look=M&&halt?.n;if(M){if(look?.snap){P=look.snap.P;b=look.snap.b}else{P=G.P;b=shownBall(G)}hold=b.o;for(const p of P){const o=hyp(p.vx,p.vy)>.8?[p.vx,p.vy]:[b.x-p.x,b.y-p.y];let a=Math.atan2(o[1],o[0])-(p.face??=p.t?Math.PI:0);p.face+=Math.atan2(Math.sin(a),Math.cos(a))*(playing?.2:0)}}else if(scene){P=scene.P.map(p=>({...p,x:sx(p.x),y:sy(p.y)}));b={x:sx(scene.b.x),y:sy(scene.b.y),z:scene.b.z}}else return;
   const vis=M?Math.min(L+8,cw>700?66:50):(cw>700?78:60);ppm=cw/(zoomed?zoomed.vis:vis);let focus=b.x;
   if(!M){const xs=P.map(p=>p.x);focus=(b.x*2+Math.min(...xs)+Math.max(...xs))/4}
   const half=vis/2,to=vis>=L+8?L/2:cl(focus,half*1.05-4,L+4-half*1.05);if(zoomed){const now=performance.now(),dt=Math.min(.3,(now-(scene.seen||0))/1000);scene.seen=now;zoomed.x=scene.cam=playing&&scene.cam!=null?scene.cam+(zoomed.x-scene.cam)*(1-Math.exp(-dt*5*speed)):zoomed.x}cam=zoomed?zoomed.x:cam+(to-cam)*(playing?.06:1);
@@ -88,5 +93,6 @@ function draw(){
   if(!M){
     const f=scene.frames[scene.k];for(const p of scene.P){const a=f.from.pos[p.id],c=f.pos[p.id];const w=f.ways[p.id];if(w&&w.far>1)trail(w,Z,sx,sy,p.t?'rgba(190,212,255,.8)':'rgba(255,232,120,.95)');else if(hyp(a[0]-c[0],a[1]-c[1])*Z.k>(zoomed?1:3))arrow([sx(a[0]),sy(a[1])],[sx(c[0]),sy(c[1])],1,p.t?'rgba(190,212,255,.8)':'rgba(255,232,120,.95)')}
     if(JSON.stringify(f.from.ball)!=JSON.stringify(f.ball)){const a=bpos(f.from.ball,f.from.pos),c=bpos(f.ball,f.pos);arrow([sx(a[0]),sy(a[1])],[sx(c[0]),sy(c[1])],0,'#fff')}}
+  if(look)pointAt(look.look,P);
   const you=!M&&scene.s.me;const by=b.y+.05;let done=false;[...P,...(M?[]:(scene.s.cones||[]).map(([x,y])=>({cone:1,x:sx(x),y:sy(y)})))].sort((a,c)=>a.y-c.y).forEach(p=>{if(!done&&p.y>by){ballD(b.x,b.y,b.z);done=true}if(p.cone)return cone(p);man(p,p.x,p.y,p==hold||you&&p.id==you,dives(p,b,M));if(you&&p.id==you)youTag(p)});if(!done)ballD(b.x,b.y,b.z);
 }
