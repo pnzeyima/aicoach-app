@@ -24,6 +24,7 @@ function renderHome(){
 /* The Back button of the phone goes one step back in the app, and leaves it only from Home. */
 function deeper(){if(!window.claude&&!history.state?.deep)try{history.pushState({deep:1},'')}catch{}}
 addEventListener('popstate',()=>{
+  if($('sheet')?.open){$('sheet').close();return deeper()}
   if(tab=='home'||history.state?.deep)return;
   if(tab=='account'&&$('p-account').dataset.sub){renderAccount();return deeper()}
   if(innerWidth<900&&$('stage').offsetWidth){if(tab=='decide'&&D)leaveRound();else $('shut').onclick()}else if(PART[tab]&&PART[tab]!=tab)show(PART[tab]);else return show('home');

@@ -65,7 +65,7 @@ function setup(){
   if(F.list.length)plan.append(planList(m,F.list));
   out.push(plan,box('box',el('h3','Who starts'),el('p',day.pick==null?(Object.keys(team.last).length?'Who played less last time starts. ':'')+'Tap two players to swap them.':'Now tap the player to swap with.','mute'),dayPitch(m,id=>mins(F.ms[id]||0)+' min')),
     btn('Start the match',()=>{team.live=day.draft;day.draft=null;day.undo=[];DAY.start(team.live,Date.now());keepTeam();renderDay();$('panes').scrollTop=0},'go wide'),el('p','Check the rules of your league: how long you play, and if a player who went off may come on again. This plan needs that.','mute'),
-    sure('Delete my team from this phone','Tap again to delete',()=>{ls.drop('team');team={...team,n:0,players:[],away:[],last:{},live:null,set:{...team.set,goal:[]}};day.draft=null;day.remove=false;renderDay()}));
+    btn('Share or print this plan',()=>shareDay(m),'wide'),sure('Delete my team from this phone','Tap again to delete',()=>{ls.drop('team');team={...team,n:0,players:[],away:[],last:{},live:null,set:{...team.set,goal:[]}};day.draft=null;day.remove=false;renderDay()}));
   return out;
 }
 const says=(m,c)=>[c.goal&&`In goal: ${nameOf(c.goal)}`,c.off.length&&`Off: ${names(c.off)}`,c.on.length&&`On: ${names(c.on)}`].filter(Boolean).join('. ')+'.';

@@ -1,5 +1,6 @@
 /* ---------- LESSON PLAYER ---------- */
-function loadScene(s){
+// Who takes part in a scene, and where everybody is at the end of each step.
+function framesOf(s){
   const P=[];const add=(a,t)=>a.forEach(([n,x,y],i)=>P.push({t,i:n==1?0:1,n,id:(t?'B':'A')+n,x,y,ph:0,vx:0,vy:0}));add(s.you,0);add(s.them||[],1);
   const frames=[];let cur={pos:Object.fromEntries(P.map(p=>[p.id,[p.x,p.y]])),ball:s.ball};
   s.steps.forEach(q=>{
@@ -7,7 +8,10 @@ function loadScene(s){
     for(const m of q.moves)if(pos[m.p]&&!s.freeze&&!s.me){const w=makeWay(m,cur.pos[m.p],pos[m.p],s,cur.pos,m.p);if(w){ways[m.p]=w;sec=Math.max(sec,w.all);const o=w.fooled;if(o&&!q.moves.some(n=>n.p==o.id))pos[o.id]=cur.pos[o.id].map((v,i)=>cl(v+o.by[i],0,100))}}
     if(!s.freeze&&!s.me)for(const id in pos)if(!ways[id])sec=Math.max(sec,hyp((pos[id][0]-cur.pos[id][0])*1.05,(pos[id][1]-cur.pos[id][1])*.68)*(s.size||1)/TOP); // nobody runs faster than people can
     const n={from:cur,pos,ways,ball:q.ball??cur.ball,say:q.say,sec};frames.push(n);cur=n});
-  for(const p of P)p.face=p.t?Math.PI:0;
+  return{P,frames};
+}
+function loadScene(s){
+  const{P,frames}=framesOf(s);for(const p of P)p.face=p.t?Math.PI:0;
   scene={s,S:realSize(s),P,frames,k:0,t:0,b:null};mode='lesson';playing=true;G=G;place(0);ui();pic=true;layout();
 }
 function bpos(b,pos){return Array.isArray(b)?b:pos[b]||[50,50]}
