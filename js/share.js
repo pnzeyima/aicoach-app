@@ -34,9 +34,9 @@ const SHEET={
   exercise(g,s,x0,y0,w,real){
     const{frames}=framesOf(s),k=s.size||1,m=metres(k).to,dots=[...s.you.map(p=>[...m(p.slice(1)),p[0],0]),...s.them.map(p=>[...m(p.slice(1)),p[0],1])],cones=(s.cones||[]).map(m),runs=[],balls=[];
     frames.forEach((f,i)=>{
-      for(const id in f.pos){const a=m(f.from.pos[id]),b=m(f.pos[id]);if(hyp(a[0]-b[0],a[1]-b[1])<.4)continue;const P=f.ways[id]?.P||[a,b];runs.push({P,ball:f.ball==id&&f.from.ball==id,them:id[0]=='B'})}
+      for(const id in f.pos){const a=m(f.from.pos[id]),b=m(f.pos[id]);if(hyp(a[0]-b[0],a[1]-b[1])<.4&&!f.ways[id])continue;const P=f.ways[id]?.P||[a,b];runs.push({P,ball:f.ball==id&&f.from.ball==id,them:id[0]=='B'})}
       const won=typeof f.ball=='string'&&typeof f.from.ball=='string'&&f.ball[0]!=f.from.ball[0]; // a tackle is not a pass
-      if(!won&&JSON.stringify(f.ball)!=JSON.stringify(f.from.ball))balls.push({P:[m(bpos(f.from.ball,f.from.pos)),m(bpos(f.ball,f.pos))],n:i+1,free:Array.isArray(f.ball)});
+      if(!won&&!Array.isArray(f.from.ball)&&JSON.stringify(f.ball)!=JSON.stringify(f.from.ball))balls.push({P:[m(bpos(f.from.ball,f.from.pos)),m(bpos(f.ball,f.pos))],n:i+1,free:Array.isArray(f.ball)});
     });
     const all=[...dots,...cones,...runs.flatMap(r=>r.P),...balls.flatMap(b=>b.P)],pad=k==1?5:2,X=all.map(p=>p[0]),Y=all.map(p=>p[1]);let x1=Math.min(...X)-pad,x2=Math.max(...X)+pad,y1=Math.min(...Y)-pad,y2=Math.max(...Y)+pad;
     if(k==1){x2=Math.max(x2,x1+30);y1=Math.min(y1,24);y2=Math.max(y2,44);if(x2>95)x2=108}

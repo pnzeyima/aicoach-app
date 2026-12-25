@@ -29,7 +29,7 @@ function auto(){const d=new Date().toDateString();if(AI.canAsk&&ls.get('auto',fa
 
 /* ---------- COACH ---------- */
 // What is known about the player, the match and the notes; the rules of the coach are in js/brain.js.
-const facts=()=>coachFacts({age:$('t-age').value,position:$('t-pos').value,focus:FOCUS[$('t-foc').value][0],minutes:$('t-min').value,has:$('t-eq').selectedOptions[0].text,sessions:log.slice(-6).map(l=>FOCUS[l.f]?.[0]+' '+l.how).join('; '),match:matchText(),notes:notes.slice(-8).map(n=>`[${n.topic}] ${n.text.slice(0,600)}`).join('\n')});
+const facts=()=>coachFacts({age:$('t-age').value,position:$('t-pos').value,focus:FOCUS[$('t-foc').value][0],minutes:$('t-min').value,has:$('t-eq').selectedOptions[0].text,sessions:log.slice(-6).map(l=>FOCUS[l.f]?.[0]+' '+l.how).join('; '),plan:(w=>w?`${w.list.length} trainings this week (${w.list.map(f=>FOCUS[f][0]).join(', ')}), ${w.did} done`:'')(thisWeek()),tests:SMALL.map(t=>[t,WEEK.result(t,tests())]).filter(x=>x[1]).map(([t,r])=>`${t.t} ${r.first} then ${amount(t,r.best)}`).join('; '),match:matchText(),notes:notes.slice(-8).map(n=>`[${n.topic}] ${n.text.slice(0,600)}`).join('\n')});
 let chat=[],busy=null;const down=()=>{if(tab=='ask')$('panes').scrollTop=1e6}; // only when the chat is on the screen
 function bubble(m){const d=document.createElement('div');d.className='msg'+(m.role=='user'?' me':'');d.textContent=m.show??m.content;$('chat').append(d);if(m.scene)addPlay(d,m.scene);down();return d}
 function addPlay(d,s){const b=document.createElement('button');b.textContent='Show “'+s.title+'” again';b.onclick=()=>loadScene(s);d.append(b)}
@@ -60,5 +60,5 @@ function newChat(){shift++;busy?.abort();chat=[];$('q').value='';hello()}
 function boot(){return AI.connect({
   ready(){hello();if(AI.canAsk)auto()},
   notes(n){notes=n;renderNotes()},
-  sessions(old){const m=new Map(log.map(l=>[l.at,l]));old.forEach(l=>{if(l.how)m.set(l.at,l)});log=[...m.values()].sort((a,b)=>a.at-b.at).slice(-60);plan()}
+  sessions(old){const m=new Map(log.map(l=>[l.at,l]));old.forEach(l=>{if(l.how)m.set(l.at,l)});log=[...m.values()].sort((a,b)=>a.at-b.at).slice(-300);plan()}
 })}

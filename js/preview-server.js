@@ -7,7 +7,7 @@ export async function answer(path,o){
   await new Promise(r=>setTimeout(r,150));const b=o.body?JSON.parse(o.body):{},[,part,,rest]=path.match(/^\/(\w+)\/(v1)\/(.*)$/),q=new URLSearchParams(rest.split('?')[1]),name=rest.split('?')[0],eq=k=>q.get(k)?.replace('eq.','');
   if(part=='auth'){
     const u=db.users.find(u=>u.email==b.email);
-    if(name=='signup'){if(u)return give({error_code:'user_already_exists'},422);const n={id:'u'+ ++db.n,email:b.email,password:b.password,players:[],sessions:[],notes:[]};db.users.push(n);return login(n)}
+    if(name=='signup'){if(u)return give({error_code:'user_already_exists'},422);const n={id:'u'+ ++db.n,email:b.email,password:b.password,players:[],sessions:[],notes:[],tests:[]};db.users.push(n);return login(n)}
     if(name=='logout')return give(null,204);
     if(name=='recover')return give({});
     if(name=='verify')return u&&b.token=='123456'?login(u):give({error_code:'otp_expired'},403);
@@ -17,12 +17,13 @@ export async function answer(path,o){
   }
   const me=db.users.find(u=>'Bearer t'+u.id==o.headers.authorization);if(!me)return no('sign_in',401);
   if(part=='functions'){const t=b.kind=='study'?'This is only a preview. The real coach will write a note here.':'This is only a preview, so I cannot really answer. The real coach will answer here and draw on the pitch.';return new Response(t.match(/.{1,12}/g).map(text=>JSON.stringify({text})+'\n').join('')+'{"done":true,"sources":[]}\n')}
+  me.tests??=[];
   if(name=='rpc/open_account'){me.terms=b.terms_version;return give(null,204)}
   if(name=='rpc/add_player'){if(year-b.birth_year<=18&&!b.guardian_agrees)return no('guardian_needed');if(year-b.birth_year<4)return no('too_young');if(me.players.length>7)return no('too_many');const id='p'+ ++db.n;me.players.push({id,nick:b.nick,birth_year:b.birth_year,position:b.field_position});return give(id)}
-  if(name=='rpc/export_my_data')return give({account:{terms:me.terms},players:me.players,sessions:me.sessions,notes:me.notes});
+  if(name=='rpc/export_my_data')return give({account:{terms:me.terms},players:me.players,sessions:me.sessions,notes:me.notes,tests:me.tests});
   if(name=='rpc/delete_my_account'){db.users=db.users.filter(u=>u!=me);return give(null,204)}
   if(name=='accounts')return give(me.terms?[{terms:me.terms}]:[]);
-  if(o.method=='DELETE'){me[name]=me[name].filter(x=>name=='players'?x.id!=eq('id'):x.at!=eq('at'));return give(null,204)}
+  if(o.method=='DELETE'){me[name]=me[name].filter(x=>name=='players'?x.id!=eq('id'):x.at!=eq('at')||name=='tests'&&(x.kind!=eq('kind')||x.player!=eq('player')));return give(null,204)}
   if(o.method=='POST'){me[name].push(...[b].flat());return give(null,201)}
-  return give(name=='sessions'?me.sessions.filter(s=>s.player==eq('player')).reverse():me[name]);
+  return give(['sessions','tests'].includes(name)?me[name].filter(s=>s.player==eq('player')).reverse():me[name]);
 }

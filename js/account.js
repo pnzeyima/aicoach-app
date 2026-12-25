@@ -1,10 +1,10 @@
 /* ---------- ACCOUNT: sign in, players, own data ---------- */
 // Test version of the privacy text. A lawyer must check it before the app is sold. Change TERMS after every change.
-const TERMS='test-1',PRIVACY=[
+const TERMS='test-2',PRIVACY=[
   'An account belongs to an adult. A child has no account: a parent or guardian adds the child as a player.',
-  'We save your email address, and for each player a nickname, birth year, position and how each training went. We also save the notes of the coach, and how many questions you asked and what they cost. We do not save your conversations.',
+  'We save your email address, and for each player a nickname, birth year, position, how each training went and the results of small tests. We also save the notes of the coach, and how many questions you asked and what they cost. We do not save your conversations.',
   'Do not write a child’s full name, address, school or health details to the coach.',
-  'When you ask the coach, your question goes to the AI company Anthropic, together with the player’s age, position, recent trainings and the coach’s notes, but not the nickname or your email. Anthropic can keep questions for 30 days, or longer when needed for safety or by law.',
+  'When you ask the coach, your question goes to the AI company Anthropic, together with the player’s age, position, plan, recent trainings, test results and the coach’s notes, but not the nickname or your email. Anthropic can keep questions for 30 days, or longer when needed for safety or by law.',
   'Our data is stored by the company Supabase. We show no advertising and do not sell your data.',
   'You can download or delete everything at any time on this page.'];
 const SAY={offline:'No connection. Check your internet and try again.',sign_in:'Please sign in again.',invalid_credentials:'The email or the password is not correct.',user_already_exists:'This email already has an account. Choose “Sign in”.',email_exists:'This email already has an account. Choose “Sign in”.',weak_password:'Choose a stronger password: longer, with letters and numbers.',email_address_invalid:'This email address does not work. Check it.',validation_failed:'Check the email address and the password.',email_not_confirmed:'First open the link in the email we sent you.',signup_disabled:'New accounts are closed at the moment.',guardian_needed:'A parent or guardian must agree first.',too_young:'The app is for players from 4 years.',too_many:'That is the most we can save.',otp_expired:'This code is not correct, or it is too old. Check it, or ask for a new one.',email_address_not_authorized:'We cannot send emails to this address yet.',over_request_rate_limit:'Too many tries. Wait a few minutes.',over_email_send_rate_limit:'We just sent an email. Wait a few minutes, then try again.'};
@@ -42,20 +42,20 @@ function renderAccount(view){
   }
   const note=el('p',null,'bad'),out=btn('Sign out',async()=>{
     out.disabled=true;await syncing;await syncAccount();out.disabled=false;const n=OWN.players.reduce((s,q)=>s+unsent(q),0);
-    if(n&&!out.sure){out.sure=true;note.textContent=`${n==1?'1 training is':n+' trainings are'} not saved on the server yet, because there is no connection. Tap “Sign out” again to lose ${n==1?'it':'them'}.`;return}
+    if(n&&!out.sure){out.sure=true;note.textContent=`${n==1?'1 training or test is':n+' trainings or tests are'} not saved on the server yet, because there is no connection. Tap “Sign out” again to lose ${n==1?'it':'them'}.`;return}
     await OWN.signOut();joining=false;await entered();
   });note.setAttribute('role','alert');
-  ls.set('joined',true);if(!OWN.open)return head('One more step',form('Continue',async()=>{await OWN.openAccount(TERMS);await entered()},...agree()),out);
+  ls.set('joined',true);const old=OWN.open&&OWN.terms!=TERMS;if(!OWN.open||old)return head('One more step',old?el('p','The text about what we save has changed. New: the results of small tests. Please read it and agree.'):'',form('Continue',async()=>{await OWN.openAccount(TERMS);await entered()},...agree()),out);
   if(view=='add'||!OWN.players.length){
     const y=new Date().getFullYear(),nick=field('a-nick','Nickname, not the full name','text',{maxLength:20,autocomplete:'off'}),born=field('a-born','Birth year','number',{min:y-100,max:y-4,inputMode:'numeric'}),pos=el('label','Position'),s=$('t-pos').cloneNode(true),yes=tick('a-guard','I am the parent or guardian of this child, or have their permission, and I agree that this is saved');
     s.id='a-pos';s.value='Any';pos.append(s);yes.hidden=true;born.lastChild.oninput=()=>{const c=y-born.lastChild.value<=18;yes.hidden=!c;yes.firstChild.required=c};
     return head('Add a player',el('p',OWN.players.length?'This can be you or a child.':'Who will train? This can be you or a child. Then you are ready.'),form('Save player',async()=>{if(!nick.lastChild.value.trim())return'Write a nickname.';await OWN.addPlayer({nick:nick.lastChild.value.trim(),birth_year:+born.lastChild.value,position:s.value,guardian:!yes.hidden&&yes.firstChild.checked});await entered()},nick,born,pos,yes),OWN.players.length?btn('Back',()=>renderAccount()):out);
   }
-  if(view=='delete'){const yes=tick('a-sure','Yes, delete everything');yes.firstChild.required=true;return head('Delete your account?',el('p','This removes your login, all players, their trainings and all notes, here and on our server. It cannot be undone.'),form('Delete for ever',async()=>{await OWN.deleteAccount();ls.drop('joined');joining=true;await entered()},yes),btn('Keep my account',()=>renderAccount()))}
-  if(view?.id){const yes=tick('a-sure',`Yes, delete ${view.nick}`);yes.firstChild.required=true;return head(`Delete ${view.nick}?`,el('p','This removes the player and all their trainings. It cannot be undone.'),form('Delete player',async()=>{await OWN.removePlayer(view.id);await entered()},yes),btn('Keep the player',()=>renderAccount()))}
+  if(view=='delete'){const yes=tick('a-sure','Yes, delete everything');yes.firstChild.required=true;return head('Delete your account?',el('p','This removes your login, all players, their trainings and all notes, here and on our server. It cannot be undone.'),form('Delete for ever',async()=>{await syncing;await OWN.deleteAccount();ls.drop('joined');joining=true;await entered()},yes),btn('Keep my account',()=>renderAccount()))}
+  if(view?.id){const yes=tick('a-sure',`Yes, delete ${view.nick}`);yes.firstChild.required=true;return head(`Delete ${view.nick}?`,el('p','This removes the player and all their trainings. It cannot be undone.'),form('Delete player',async()=>{await syncing;await OWN.removePlayer(view.id);await entered()},yes),btn('Keep the player',()=>renderAccount()))}
   const list=el('div'),gone=el('div',null,'row'),msg=el('p',null,'mute');msg.setAttribute('role','status');
   for(const q of OWN.players){const on=q==OWN.player,r=el('div',null,'row who'),b=btn('',async()=>{OWN.choose(q.id);await entered()},'item');const t=el('span');t.append(el('b',q.nick),`Born ${q.birth_year}, ${q.position=='Any'?'any position':q.position.toLowerCase()}`);b.append(badge(q.nick),t);if(on)b.append(el('span','✓ Training','now'));b.setAttribute('aria-pressed',on);r.append(b);list.append(r);const x=btn('Delete '+q.nick,()=>renderAccount(q));gone.append(x)}
-  const save=btn('Download my data',async()=>{save.disabled=true;msg.textContent='';try{const d=await OWN.exportData(),a=el('a');d.email=OWN.user.email;d.decide_on_this_phone=OWN.players.map(q=>({player:q.id,answers:ls.get('decide-'+q.id,[]),lessons:ls.get('seen-'+q.id,[])}));a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download='supertrainaz-my-data.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);msg.textContent='Saved in your downloads.'}catch(e){msg.textContent=say(e)}save.disabled=false});
+  const save=btn('Download my data',async()=>{save.disabled=true;msg.textContent='';try{const d=await OWN.exportData(),a=el('a');d.email=OWN.user.email;d.decide_on_this_phone=OWN.players.map(q=>({player:q.id,answers:ls.get('decide-'+q.id,[]),lessons:ls.get('seen-'+q.id,[]),plan:ls.get('week-'+q.id,null)}));a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download='supertrainaz-my-data.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);msg.textContent='Saved in your downloads.'}catch(e){msg.textContent=say(e)}save.disabled=false});
   const more=el('details',null,'set'),drop=btn('Delete account',()=>renderAccount('delete'));gone.append(drop);
   more.append(el('summary','Settings and my data'),el('p','Your answers in Decide and the lessons you opened are kept only on this phone, and go away when you sign out.','mute'),box('row',save),msg,privacy(),el('h3','Delete'),gone);
   const mine=el('div',null,'row mine');mine.append(el('span',OWN.user.email),out);
@@ -66,13 +66,15 @@ async function entered(){
   usePlayer(OWN.player);useDecide();renderLessons();if(tab=='home')renderHome();notes=OWN.user?[]:ls.get('notes',[]);renderNotes();newChat();renderAccount();if(!$('p-account').hidden)$('panes').scrollTop=0;await syncing;await syncAccount();
 }
 // Sends and gets what changed. Without internet the phone keeps everything until the next time.
-let syncing=null;const unsent=q=>ls.get('log-'+q.id,[]).filter(l=>!l.up).length;
-function syncAccount(){return syncing??=(async()=>{
+let syncing=null;const unsent=q=>ls.get('log-'+q.id,[]).filter(l=>!l.up).length+(OWN.terms==TERMS?ls.get('tests-'+q.id,[]).filter(l=>!l.up).length:0);
+let onceMore=false; // something was saved while the last was still being sent
+function syncAccount(){if(syncing)onceMore=true;return syncing??=(async()=>{
   if(!OWN.user||!OWN.open)return;
-  try{const p=OWN.player;for(const q of OWN.players)if(q!=p&&unsent(q)){const l=await OWN.syncSessions(q.id,ls.get('log-'+q.id,[]));ls.set('log-'+q.id,l)}
-    if(p){const got=await OWN.syncSessions(p.id,ls.get(my('log'),[]));if(whose!=p.id)return;const have=new Set(got.map(l=>l.at)),new2=log.filter(l=>!l.up&&!have.has(l.at));log=[...got,...new2].sort((a,b)=>a.at-b.at).slice(-60);ls.set(my('log'),log);plan()}
+  try{const p=OWN.player;for(const q of OWN.players)if(q!=p&&ls.get('log-'+q.id,[]).some(l=>!l.up)){const l=await OWN.syncSessions(q.id,ls.get('log-'+q.id,[]));ls.set('log-'+q.id,l)}
+    if(p){const got=await OWN.syncSessions(p.id,ls.get(my('log'),[]));if(whose!=p.id)return;const have=new Set(got.map(l=>l.at)),new2=log.filter(l=>!l.up&&!have.has(l.at));log=[...got,...new2].sort((a,b)=>a.at-b.at).slice(-300);ls.set(my('log'),log);plan()}
+    if(OWN.terms==TERMS)for(const q of OWN.players){const mine=ls.get('tests-'+q.id,[]);if(q!=p&&!mine.some(l=>!l.up))continue;const got=await OWN.syncTests(q.id,mine),has=new Set(got.map(l=>l.at+l.k));ls.set('tests-'+q.id,[...got,...ls.get('tests-'+q.id,[]).filter(l=>!l.up&&!has.has(l.at+l.k))].sort((a,b)=>a.at-b.at).slice(-300))}
     const n=await OWN.notes();if(OWN.user){notes=n;renderNotes()}}catch(e){if(e.code=='sign_in')setTimeout(entered)}
-})().finally(()=>syncing=null)}
+})().finally(()=>{syncing=null;if(onceMore){onceMore=false;return syncAccount()}})}
 // When the app opens: first what the phone knows, then the news from the server.
 async function startAccount(){
   if(!AI.account)return;usePlayer(OWN.player);useDecide();renderLessons();if(tab=='home')renderHome();renderAccount();if(!OWN.user)return;

@@ -49,7 +49,41 @@ const LESSONS=[
  st('First pass forward, to feet. 7 and 11 are already sprinting.','A9','A9:50,50 A7:48,82 A11:48,18 B4:55,58 B5:56,38',1.8),
  st('9 holds it, then releases 11 into the open side.','A11','A11:72,24 A7:70,78 A9:60,52 B5:68,34 B4:66,58',2.3),
  st('Three against two. Drive at the defender until he commits.','A11','A11:84,32 A7:86,64 A9:78,50 B5:87,34 B4:80,54',2.2),
- st('Square pass, easy finish. Eleven seconds of football.','A7','A7:91,60 B1:96,42',1.2)]}
+ st('Square pass, easy finish. Eleven seconds of football.','A7','A7:91,60 B1:96,42',1.2)]},
+{title:'Three against two',about:'The most common chance after winning the ball. Patience first, then speed.',you:pl('10:50,50 7:52,82 11:52,18'),them:pl('4:72,56 5:72,42 1:96,50'),ball:'A10',steps:[
+ st('10 runs straight at the two defenders. 7 and 11 stay wide.','A10','A10:62,50 A7:62,82 A11:62,18 B4:76,55 B5:76,44',2.6),
+ st('Do not pass too early. Wait until one of them steps out.','A10','A10:69,51 A7:72,80 A11:72,20 B4:75,53 B5:78,45',2),
+ st('Now pass to the side that was left open.','A7','A7:82,74 A10:74,52 A11:82,28 B4:79,60 B5:82,50',2),
+ st('The goalkeeper comes to 7, so the low pass across is better than the shot.','A11','A11:91,42 A7:86,72 B1:94,56 B5:86,48',2),
+ st('Two passes, one easy finish.',[100,48],'B1:96,50',1.2)]},
+{title:'Cross to the far post',about:'One player takes a defender to the near post. Another arrives behind everybody.',you:pl('7:72,86 9:76,52 11:74,20 10:66,50'),them:pl('3:80,78 5:84,54 4:83,42 2:82,28 1:97,50'),ball:'A7',steps:[
+ st('7 takes the ball outside and looks up early.','A7','A7:80,90 A9:80,53 A11:80,24 A10:73,50 B3:82,84 B5:87,55 B4:87,44 B2:86,32',2),
+ st('9 runs to the near post and takes a defender along.','A7','A7:86,90 A9:88,58 A11:84,26 A10:80,50 B3:85,84 B5:92,59 B4:89,49 B2:87,36 B1:97,53',1.8),
+ st('Low and hard, between the defenders and the goalkeeper. 11 arrives late, so nobody follows.','A11','A11:93,35 B2:89,40 B4:91,46 B1:97,48',2),
+ st('Side of the foot, first time. Speed comes from the pass.',[100,46],'B1:97.500,48',1.1)]},
+{title:'Corner played short',about:'A corner without a high ball. Good when the opponents are taller.',you:pl('7:99,98 8:92,90 9:88,50 5:87,42 10:78,56'),them:pl('2:93,61 4:93,50 5:92,43 6:86,60 8:90,76 1:98,50'),ball:'A7',steps:[
+ st('Everybody waits for the high ball. 7 plays it short to 8.','A8','A8:92,90 B8:91,83',1.6),
+ st('7 is offside now, so 8 must not play it back. 8 turns inside instead.','A8','A8:86,84 A7:95,96 B8:88,79 B2:92,62',1.8),
+ st('The defenders move towards the ball. 10 stands free at the edge of the box.','A10','A10:82,55 B6:85,61 B8:86,78',1.8),
+ st('Low shot through the open space. The others watch for the rebound.',[100,53],'A9:91,53 A5:90,43 B1:98,51',1.3)]},
+{title:'Run in behind',about:'A defence that stands far from its goal leaves grass behind it.',you:pl('6:46,50 8:54,60 9:70,50 11:68,22'),them:pl('4:74,57 5:74,43 6:60,50 2:73,24 1:95,50'),ball:'A8',steps:[
+ st('Look at the space between the defenders and their goalkeeper.','A8','A8:57,61 B6:62,50',1.8),
+ st('9 comes towards the ball. One defender follows and opens a gap.','A8','A9:65,50 B5:70,44 A11:69,23 A8:57.500,61',1.7),
+ st('8 lifts the eyes, and 11 runs. The run starts before the pass, but behind the last defender.','A11','A11:84,34 B2:80,28 B5:78,41 B4:80,52 B1:93,48',2.9),
+ st('First touch towards goal.','A11','A11:90,40 B1:94,45 B2:85,31 B5:85,41',1.5),
+ st('Low into the far corner.',[100,52],'B1:96,47',1.2)]},
+{title:'Pressing trap at the line',about:'Leave one pass open on purpose. The touchline helps you to win the ball.',you:pl('2:40,86 7:48,80 8:46,64 9:58,56 6:40,50'),them:pl('5:72,62 3:66,90 8:60,70 11:52,93 4:78,40 1:96,50'),ball:'B5',steps:[
+ st('9 runs in a curve and closes the way to the middle.','B5','A9:68,56 A7:53,82 A8:52,67 A6:46,54',2.1),
+ st('Only the pass to the side is open. That is the trap.','B3','A7:60,85 A9:69,64 A8:57,72 A2:46,90 A6:51,60',1.8),
+ st('Now everybody closes. 7 presses, 8 and 2 take the short passes.','B3','A7:64.300,87 A9:69.500,73 A8:59,74 A2:51,91 B3:66.500,91',1.6),
+ st('There is no way out, and 7 wins it.','A7','A7:66,89 B3:67.800,92',1.2),
+ st('Play forward at once, while they are open.','A9','A9:80,65 A8:68,72 B5:77,57 B4:82,45',2.1)]},
+{title:'Defend a cross',about:'Stop it if you can. If not: ball, opponent, space, in this order.',you:pl('1:3,50 2:22,84 4:12,56 5:12,45 3:14,33 6:22,58 7:34,70'),them:pl('11:26,90 9:20,51 10:24,40 8:32,56'),ball:'B11',steps:[
+ st('2 goes to the winger. The others run back towards their own goal.','B11','B11:18,92 A2:16.500,87 A4:8,57 A5:8,48 A3:9,38 A6:14,60 B9:12,53 B10:14,43 B8:24,56 A7:28,72',2.1),
+ st('Stand so that you see the ball and your opponent at the same time.','B11','B11:14,92 A2:16.300,88 A4:6.500,56 A5:6.500,48 B9:9.500,53 B10:10,44 A3:7.500,40 A6:12,62',1.4),
+ st('2 is a step too late and the low cross comes. 4 steps in front of the attacker.','A4','A4:8,58 A1:3,51 B9:9,54',1.5),
+ st('Clear it to the side, never across the middle.','A7','A7:36,77 A4:9,58 B11:20,90 B8:28,60',2),
+ st('Out of the box together. Attackers who stay behind are offside.','A7','A7:44,80 A4:20,57 A5:20,48 A3:20,38 A2:22,82 A6:26,62 B9:14,53 B10:15,45',2.7)]}
 ];
 // size: how much smaller the drill is in reality than on the board. The 3D view uses it.
 const DRILLS={

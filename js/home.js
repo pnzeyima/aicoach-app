@@ -10,13 +10,15 @@ const picture=k=>{const s=el('span',null,'pic');s.innerHTML=`<svg viewBox="0 0 2
 document.querySelectorAll('#tabs button').forEach(b=>b.prepend(picture(b.dataset.t)));
 function renderHome(){
   const l=seen(),i=LESSONS.findIndex(s=>!l.includes(s.title)),new1=!l.length,hero=el('div',null,'hero'),nick=AI.account&&OWN.player?.nick;
-  hero.append(el('h2',new1?'Learn football by watching it':nick?`Welcome back, ${nick}`:'Welcome back'));
-  if(i<0)hero.append(el('p','You have opened every lesson. Now decide for yourself in a match.'),btn('What would you do?',()=>show('decide'),'go wide'));
+  hero.append(el('h2',new1&&!weekSet()?'Learn football by watching it':nick?`Welcome back, ${nick}`:'Welcome back'));
+  const w=thisWeek(),q=w&&w.items[w.next];
+  if(q)hero.append(el('p',`This week: ${w.did} of ${w.list.length} trainings done. Next: ${FOCUS[q.f][0].toLowerCase()}, ${w.min} minutes.`),btn('Start training',()=>startDayOf(q.f,w.min),'go wide'),btn(i<0?'What would you do?':'Next lesson: '+LESSONS[i].title,()=>i<0?show('decide'):openLesson(i),'ghost wide'));
+  else if(i<0)hero.append(el('p','You have opened every lesson. Now decide for yourself in a match.'),btn('What would you do?',()=>show('decide'),'go wide'));
   else hero.append(el('p',new1?'Players move on the pitch and show you what to do. No account needed.':`Your next lesson: ${LESSONS[i].title}. ${LESSONS[i].about}`),btn(new1?'Start your first lesson':'Start the next lesson',()=>openLesson(i),'go wide'));
   const cards=el('div',null,'cards'),card=(k,t,s,f)=>{const b=btn(null,f,'card');b.append(picture(k),el('b',t),el('span',s));cards.append(b)};
   card('decide','What would you do?','The match stops. You choose.',()=>show('decide'));
   card('match','Play a match','Pick a team and a plan.',()=>{day.open=false;show('match')});
-  card('train','Today’s training','Made for your age and time.',()=>show('train'));
+  card('train','My training plan','A plan for your week, with exercises.',()=>show('week'));
   card('ask','Ask the coach','Get an answer on the pitch.',()=>show('ask'));
   const more=el('div',null,'row coachrow');more.append(btn('Match day helper',()=>openDay(true)),btn('Test a match plan',()=>{prep=true;openDay(false)}));
   $('p-home').replaceChildren(hero,cards,el('h3','For team coaches'),more);

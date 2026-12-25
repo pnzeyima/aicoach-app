@@ -5,6 +5,7 @@ const OWN=(()=>{
   const preview=/[?&]preview\b/.test(location.search),K=preview?'preview-':'',oops=code=>Object.assign(Error(code),{code});
   const net=async(path,o)=>{try{return preview?await(await import('./preview-server.js')).answer(path,o):await fetch(SERVER.url+path,o)}catch(e){throw oops(o.signal?.aborted?'aborted':'offline')}};
   let key=ls.get(K+'login',null),me=ls.get(K+'account',{players:[]}),refreshing=null; // key: the login of this phone. me: {email,open,players,active}, also there without internet
+  const KEPT=['log','prof','decide','seen','week','tests']; // what the phone keeps for each player
   const keep=()=>ls.set(K+'account',me);
   const setKey=k=>{key=k&&{a:k.access_token,r:k.refresh_token,till:Date.now()+(k.expires_in||3600)*1000,id:k.user?.id||key?.id};ls.set(K+'login',key)};
   async function problem(r){let b={};try{b=await r.json()}catch{}const c=b.error_code||(b.code=='P0001'||!b.message&&b.error?b.message||b.error:'');return oops(typeof c=='string'&&/^[a-z_]+$/.test(c)?c:r.status==401?'sign_in':'broken')}
@@ -23,7 +24,7 @@ const OWN=(()=>{
   }
   const rest=async(path,o)=>{const r=await call('/rest/v1/'+path,o),t=await r.text();return t?JSON.parse(t):null},rpc=(f,a={})=>rest('rpc/'+f,{method:'POST',body:JSON.stringify(a)});
   let proven=null; // the login that came with a code from an email: used only to save the new password
-  function forget(){for(const p of me.players)for(const k of['log','prof','decide','seen'])ls.drop(k+'-'+p.id);setKey(null);me={players:[]};keep()} // nothing of this account stays on the phone
+  function forget(){for(const p of me.players)for(const k of KEPT)ls.drop(k+'-'+p.id);setKey(null);me={players:[]};keep()} // nothing of this account stays on the phone
   // The coach answers in lines of JSON, piece by piece.
   async function stream(body,{signal,onText}={}){
     const r=await call('/functions/v1/coach',{method:'POST',body:JSON.stringify(body),signal}),d=new TextDecoder,g=r.body.getReader();let rest='',text='',end=null;
@@ -34,7 +35,7 @@ const OWN=(()=>{
   }
   return{
     preview,on:!!SERVER.url||preview,mail:!!SERVER.mail||preview,
-    get user(){return key&&{email:me.email||''}},get open(){return !!me.open},get players(){return me.players},get player(){return me.players.find(p=>p.id==me.active)||null},
+    get user(){return key&&{email:me.email||''}},get open(){return !!me.open},get terms(){return me.terms},get players(){return me.players},get player(){return me.players.find(p=>p.id==me.active)||null},
     // Returns false when the person must first open an email.
     async signUp(email,password,terms){const r=await auth('signup',{email,password});if(!r.access_token)return false;setKey(r);me={email,players:[]};keep();await this.openAccount(terms);return true},
     async signIn(email,password){setKey(await auth('token?grant_type=password',{email,password}));me={email,players:[]};keep();await this.load()},
@@ -46,9 +47,9 @@ const OWN=(()=>{
       proven=null;auth('logout?scope=others',{},k.access_token).catch(()=>{}); // other phones must sign in again
       setKey(k);me={email,players:[]};keep();await this.load();
     },
-    async openAccount(terms){await rpc('open_account',{adult:true,terms_version:terms});me.open=true;keep()},
+    async openAccount(terms){await rpc('open_account',{adult:true,terms_version:terms});me.open=true;me.terms=terms;keep()},
     async signOut(){const a=key?.a;forget();if(a)auth('logout?scope=local',{},a).catch(()=>{})},
-    async load(){const[a,p]=await Promise.all([rest('accounts?select=terms'),rest('players?select=id,nick,birth_year,position&order=created_at')]);me.open=!!a.length;for(const o of me.players)if(!p.some(x=>x.id==o.id))for(const k of['log','prof','decide','seen'])ls.drop(k+'-'+o.id);me.players=p;if(!p.some(x=>x.id==me.active))me.active=p[0]?.id;keep()},
+    async load(){const[a,p]=await Promise.all([rest('accounts?select=terms'),rest('players?select=id,nick,birth_year,position&order=created_at')]);me.open=!!a.length;me.terms=a[0]?.terms;for(const o of me.players)if(!p.some(x=>x.id==o.id))for(const k of KEPT)ls.drop(k+'-'+o.id);me.players=p;if(!p.some(x=>x.id==me.active))me.active=p[0]?.id;keep()},
     choose(id){me.active=id;keep()},
     async addPlayer(p){const id=await rpc('add_player',{nick:p.nick,birth_year:p.birth_year,field_position:p.position,guardian_agrees:p.guardian});me.active=id;await this.load()},
     async removePlayer(id){await rest('players?id=eq.'+id,{method:'DELETE'});await this.load()},
@@ -57,8 +58,14 @@ const OWN=(()=>{
     // Sends the trainings that are only on this phone, and gets the ones from other phones.
     async syncSessions(player,log){
       const mine=log.filter(l=>!l.up);if(mine.length)await rest('sessions',{method:'POST',headers:{prefer:'return=minimal,resolution=ignore-duplicates'},body:JSON.stringify(mine.map(l=>({owner:key.id,player,at:l.at,focus:l.f,how:l.how})))});
-      return(await rest(`sessions?select=at,focus,how&player=eq.${player}&order=at.desc&limit=60`)).reverse().map(s=>({f:s.focus,how:s.how,at:s.at,up:1}));
+      return(await rest(`sessions?select=at,focus,how&player=eq.${player}&order=at.desc&limit=300`)).reverse().map(s=>({f:s.focus,how:s.how,at:s.at,up:1}));
     },
+    // The same for the results of the small tests.
+    async syncTests(player,list){
+      const mine=list.filter(l=>!l.up);if(mine.length)await rest('tests',{method:'POST',headers:{prefer:'return=minimal,resolution=ignore-duplicates'},body:JSON.stringify(mine.map(l=>({owner:key.id,player,at:l.at,kind:l.k,value:l.v})))});
+      return(await rest(`tests?select=at,kind,value&player=eq.${player}&order=at.desc&limit=300`)).reverse().map(s=>({at:s.at,k:s.kind,v:+s.value,up:1}));
+    },
+    removeTest:(player,l)=>rest(`tests?player=eq.${player}&at=eq.${l.at}&kind=eq.${l.k}`,{method:'DELETE'}),
     notes:async()=>(await rest('notes?select=at,topic,text,sources&order=at')).map(n=>({...n,id:'n'+n.at})),
     saveNote:o=>rest('notes',{method:'POST',headers:{prefer:'return=minimal'},body:JSON.stringify({owner:key.id,at:o.at,topic:o.topic,text:o.text,sources:o.sources})}),
     removeNote:id=>rest('notes?at=eq.'+id.slice(1),{method:'DELETE'}),
