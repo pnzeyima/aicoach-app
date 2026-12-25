@@ -26,12 +26,12 @@ function compare(q,s,i){
   const goal=s.sc[0]!=q.sc[0]||s.sc[1]!=q.sc[1],stop=s.wait>0&&q.wait<=0,ballJump=Math.hypot(s.bx-q.bx,s.bz-q.bz),cross=()=>{const k=Math.abs(q.bvx)>1?clamp((Math.sign(q.bvx)*G.L/2-q.bx)/q.bvx,0,STEP*2):0;return{x0:q.bx,z:q.bz+q.bvz*k,y:Math.max(0,q.by+q.bvy*k),v:Math.hypot(q.bvx,q.bvz)}};
   const team=k=>G.P[k].t,keeper=t=>G.P.findIndex(p=>p.t==t&&!p.i);
   if(q.o>=0&&s.o<0&&!stop){const v=Math.hypot(s.bvx,s.bvz);add({type:'kick',who:q.o,dir:Math.atan2(s.bvx,s.bvz),shot:!!s.shot,hard:!!s.shot||v>19})}
-  if(goal)add({type:'goal',who:q.last,team:team(q.last)});
+  if(goal){const t=s.sc[0]!=q.sc[0]?0:1;let who=q.last;if(team(who)!=t)who=G.P.reduce((m,p,k)=>p.t==t&&p.i&&(m<0||Math.hypot(s.x[k]-s.bx,s.z[k]-s.bz)<Math.hypot(s.x[m]-s.bx,s.z[m]-s.bz))?k:m,-1);add({type:'goal',who,team:t})}
   const saved=q.o<0&&s.o>=0&&!stop&&!G.P[s.o].i&&q.last>=0&&team(q.last)!=team(s.o);
-  if(goal||q.shot&&(saved||stop)){const e=cross(),k=saved?s.o:keeper(1-team(q.last));if(Math.abs(e.z)<G.GW/2+.9&&e.y<3.2)add({type:'arrive',who:k,saved,goal,...e})}
+  if(goal||q.shot&&(saved||stop)){const e=cross(),k=saved?s.o:goal?keeper(s.sc[0]!=q.sc[0]?1:0):keeper(1-team(q.last));if(Math.abs(e.z)<G.GW/2+.9&&e.y<3.2)add({type:'arrive',who:k,saved,goal,...e})}
   if(q.o>=0&&s.o>=0&&q.o!=s.o&&!stop)add({type:'tackle',who:s.o,from:q.o});
   if(stop&&!goal&&(ballJump>2.5||jumps.some(j=>Math.hypot(j[1],j[2])>7))||jumps.length>3){ // too far to run: cut to the next scene, like on television
-    seg.end=i-1;seg.till=t+(q.wait>0?0:.4);M.segs.push({a:i,from:seg.till,end:null,till:1e9,jumps:[]});c.forEach(p=>p[0]=p[1]=0);
+    seg.end=i-1;seg.till=t+(q.wait>0?0:s.wait>.7?.8:.4);M.segs.push({a:i,from:seg.till,end:null,till:1e9,jumps:[]});c.forEach(p=>p[0]=p[1]=0);
   }else for(const[k,dx,dz]of jumps){seg.jumps.push({k,t,dx,dz});c[k][0]+=dx;c[k][1]+=dz}
   if(stop&&!goal){const e={t,seg:M.segs.at(-1),type:'restart',who:s.o,msg:s.msg.split(',')[0],till:1e9};M.E.push(e);if(e.msg=='Throw-in'){const w=G.W/2+.2;e.x=s.bx;e.z=s.bz>0?w:-w;e.seg.throws=[...(e.seg.throws||[]).slice(-2),e];M.throw=e}}
   else if(M.throw&&s.o!=M.throw.who){M.throw.till=t;M.throw.dir=Math.atan2(s.bvx,s.bvz);M.throw=null} // thrown
@@ -63,8 +63,9 @@ function party(g,k,seg){
 
 // The engine puts a saving goalkeeper in place in one jump. Here: when does the ball really reach the goalkeeper who is shown?
 function meet(e){
-  e.met=true;const to=e.t;for(let t=to-.8;t<to;t+=STEP/2){const f=t/STEP,i=Math.floor(f),s=moment(i);if(i<e.seg.a||s.o>=0)continue;
+  e.met=true;const to=e.t;const shot=M.E.findLast(k=>k.type=='kick'&&k.t<to)?.t??0;for(let t=Math.max(to-.8,shot+STEP);t<to;t+=STEP/2){const f=t/STEP,i=Math.floor(f),s=moment(i);if(i<e.seg.a||s.o>=0)continue;
     const p=where(e.who,t,e.seg),u=f-i,x=s.bx+s.bvx*u*STEP,g=Math.sign(e.x0);if(x*g>=p.x*g-.4){e.t=t;e.z=s.bz+s.bvz*u*STEP;e.y=Math.max(0,s.by+s.bvy*u*STEP);break}}
+  if(to-shot<.3){const b=moment(Math.round(shot/STEP)),p=where(e.who,e.t,e.seg);e.t=Math.max(e.t,shot+Math.hypot(b.bx-p.x,b.bz-p.z)/24)} // a shot from very near also needs its time
   e.gap=to-e.t+STEP;
 }
 
@@ -140,7 +141,7 @@ function moveBall(t,dt,s,seg,kick,arrive){
     carry(dt,th?0:smooth((tau+.3)/.3),kick?.hit);
   }else{
     const n=over?null:moment(i+1),f=t/STEP-i;let x,y,z;
-    if(over){const q=moment(seg.end),w=t-seg.end*STEP,u=(1-Math.exp(-4*w))/4,l=G.L/2+4.6,h=G.W/2+3.6;x=clamp(q.bx+q.bvx*u,-l,l);z=clamp(q.bz+q.bvz*u,-h,h);y=Math.max(0,q.by+q.bvy*w-4.9*w*w);if(q.o>=0){x=B.p.x;y=B.p.y-.11;z=B.p.z}}
+    if(over){const q=moment(seg.end),w=t-seg.end*STEP,u=(1-Math.exp(-4*w))/4,l=G.L/2+3,h=G.W/2+3.6;x=clamp(q.bx+q.bvx*u,-l,l);z=clamp(q.bz+q.bvz*u,-h,h);y=Math.max(0,q.by+q.bvy*w-4.9*w*w);if(q.o>=0){x=B.p.x;y=B.p.y-.11;z=B.p.z}else if(Math.abs(x)>G.L/2){const k=Math.max(0,(G.L/2-Math.abs(q.bx))/(Math.abs(q.bvx)||1));[z,y]=outside(z,y,q.bz+q.bvz*k,q.by+q.bvy*k)}}
     else if(n.o<0&&Math.hypot(n.bx-s.bx,n.bz-s.bz)<2){x=mix(s.bx,n.bx,f);y=mix(s.by,n.by,f);z=mix(s.bz,n.bz,f)}else{x=s.bx+s.bvx*f*STEP;y=s.by;z=s.bz+s.bvz*f*STEP}
     if(B.owner!==null){B.slow=B.hands?3:7;B.owner=null;B.hands=false;B.err.set(B.p.x-x,B.p.y-y-.11,B.p.z-z)}
     B.err.multiplyScalar(Math.exp(-dt*(B.slow||7)));B.p.set(x,y+.11,z).add(B.err);B.p.y=Math.max(.11,B.p.y);

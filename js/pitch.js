@@ -19,7 +19,7 @@ function pitch(){
   const w='rgba(255,255,255,.88)',s=W/68;path([[0,0],[L,0],[L,W],[0,W],[0,0]],0,w);path([[L/2,0],[L/2,W]],0,w);path(arc(L/2,W/2,9.15*s,0,6.2832),0,w);
   for(const t of[0,1]){const X=x=>t?L-x:x,b=(d,h)=>path([[X(0),W/2-h],[X(d),W/2-h],[X(d),W/2+h],[X(0),W/2+h]],0,w);b(16.5*s,20.16*s);b(5.5*s,9.16*s);
     path(arc(X(11*s),W/2,9.15*s,t?Math.PI-.925:-.925,t?Math.PI+.925:.925),0,w);
-    const a=pr(X(0),W/2-GW/2),c=pr(X(0),W/2+GW/2),a2=pr(X(-1.8),W/2-GW/2),c2=pr(X(-1.8),W/2+GW/2),up=q=>board?0:q[2]*2.7;
+    const a=pr(X(0),W/2-GW/2),c=pr(X(0),W/2+GW/2),a2=pr(X(-1.8),W/2-GW/2),c2=pr(X(-1.8),W/2+GW/2),up=q=>board?0:q[2]*2.55;
     g.strokeStyle='rgba(255,255,255,.4)';g.lineWidth=1;g.beginPath();for(let i=0;i<=6;i++){const m=(p,q)=>[p[0]+(q[0]-p[0])*i/6,p[1]+(q[1]-p[1])*i/6-(up(p)+(up(q)-up(p))*i/6)];const p=m(a,c),q=m(a2,c2);g.moveTo(...p);g.lineTo(...q);if(!board)g.lineTo(q[0],a2[1]+(c2[1]-a2[1])*i/6)}g.stroke();
     g.strokeStyle='#fff';g.lineWidth=2.6;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(a[0],a[1]-up(a));g.lineTo(c[0],c[1]-up(c));g.lineTo(c[0],c[1]);g.stroke()}
 }
@@ -37,6 +37,13 @@ function dives(p,b,M){
     if(goal||save){way=(goal?c[1]*W/100>p.y:a[1]>c[1])?1:-1;w=cl((u-.5)/.35,0,1)*(1-cl((scene.t-f.sec-.7)/.5,0,1))}
   }
   return w*w*(3-2*w)*way;
+}
+// The ball as a viewer should see it. After a miss it flies on past the goal before play goes on, and after a save it comes into the goalkeeper's hands.
+function shownBall(G){
+  const b=G.b,f=G.fly,c=G.caught;
+  if(f&&G.wait>0){const u=f.wait-G.wait,w=(1-Math.exp(-u*3))/3,x=f.x+f.vx*w;let y=f.y+f.vy*w,z=Math.max(0,f.z+(f.z>0||f.vz>0?f.vz*u-4.9*u*u:0));if(x<0||x>G.L){[y,z]=outside(y-G.W/2,z,f.y-G.W/2,f.z);y+=G.W/2}return{...b,o:null,shot:0,x,y,z}}
+  if(c&&b.o&&!b.o.i){const u=(G.clock-c.clock)/.4;if(u>=0&&u<1){const w=u*u*(3-2*u);return{...b,x:c.x+(b.x-c.x)*w,y:c.y+(b.y-c.y)*w,z:c.z+(.5-c.z)*w}}}
+  return b;
 }
 const tall=()=>zoomed?1.95:L<60?2.4:cw<700?4:3.4; // on the whole pitch players are drawn bigger than they are, so they can be seen on a phone
 function man(p,x,y,hold,dive=0){
@@ -72,7 +79,7 @@ function trail(w,Z,sx,sy,col){const M=metres(Z.k),q=w.P.map(p=>{const[x,y]=M.bac
 function draw(){
   if(!cw)return;const M=mode=='match'&&G;[L,W,GW]=M?[G.L,G.W,G.GW]:DIM[11];
   const Z=M?null:scene?.S,sx=x=>(Z?Z.x+(x-Z.x)*Z.k:x)*L/100,sy=y=>(Z?Z.y+(y-Z.y)*Z.k:y)*W/100;zoomed=Z&&Z.k<1?closeUp(sx,sy):null;let P,b,hold=null;
-  if(M){P=G.P;b=G.b;hold=b.o;for(const p of P){const o=hyp(p.vx,p.vy)>.8?[p.vx,p.vy]:[b.x-p.x,b.y-p.y];let a=Math.atan2(o[1],o[0])-(p.face??=p.t?Math.PI:0);p.face+=Math.atan2(Math.sin(a),Math.cos(a))*(playing?.2:0)}}else if(scene){P=scene.P.map(p=>({...p,x:sx(p.x),y:sy(p.y)}));b={x:sx(scene.b.x),y:sy(scene.b.y),z:scene.b.z}}else return;
+  if(M){P=G.P;b=shownBall(G);hold=b.o;for(const p of P){const o=hyp(p.vx,p.vy)>.8?[p.vx,p.vy]:[b.x-p.x,b.y-p.y];let a=Math.atan2(o[1],o[0])-(p.face??=p.t?Math.PI:0);p.face+=Math.atan2(Math.sin(a),Math.cos(a))*(playing?.2:0)}}else if(scene){P=scene.P.map(p=>({...p,x:sx(p.x),y:sy(p.y)}));b={x:sx(scene.b.x),y:sy(scene.b.y),z:scene.b.z}}else return;
   const vis=M?Math.min(L+8,cw>700?66:50):(cw>700?78:60);ppm=cw/(zoomed?zoomed.vis:vis);let focus=b.x;
   if(!M){const xs=P.map(p=>p.x);focus=(b.x*2+Math.min(...xs)+Math.max(...xs))/4}
   const half=vis/2,to=vis>=L+8?L/2:cl(focus,half*1.05-4,L+4-half*1.05);if(zoomed){const now=performance.now(),dt=Math.min(.3,(now-(scene.seen||0))/1000);scene.seen=now;zoomed.x=scene.cam=playing&&scene.cam!=null?scene.cam+(zoomed.x-scene.cam)*(1-Math.exp(-dt*5*speed)):zoomed.x}cam=zoomed?zoomed.x:cam+(to-cam)*(playing?.06:1);
