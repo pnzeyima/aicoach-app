@@ -1,8 +1,9 @@
 /* ---------- DRAWING ---------- */
 const cv=$('cv'),g=cv.getContext('2d');let cw=0,ch=0,cam=52,crowd=null;
-// One dot of the drawing for every dot of the screen, so that it is always sharp.
-function sharp(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,4);if(!r.width)return;cw=r.width;ch=r.height;cv.width=Math.round(cw*d);cv.height=Math.round(ch*d);g.setTransform(cv.width/cw,0,0,cv.height/ch,0,0);crowd=null;draw()}
-const roObj=new ResizeObserver(sharp);roObj.observe(cv);addEventListener('resize',()=>{if(cw&&Math.abs(cv.width-cw*Math.min(devicePixelRatio||1,4))>1)sharp()});
+// How many dots of the screen a canvas covers, exactly. One dot of the picture for each of them, so that the drawing and 3D are always sharp.
+function dotsOf(c){const r=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,4),n=(a,b)=>Math.max(1,Math.round(b*d)-Math.round(a*d));return[n(r.left,r.right),n(r.top,r.bottom)]}
+function sharp(){const r=cv.getBoundingClientRect();if(!r.width)return;cw=r.width;ch=r.height;[cv.width,cv.height]=dotsOf(cv);g.setTransform(cv.width/cw,0,0,cv.height/ch,0,0);crowd=null;draw()}
+const roObj=new ResizeObserver(sharp);roObj.observe(cv);addEventListener('resize',()=>{if(cw&&cv.width!=dotsOf(cv)[0])sharp()});
 let L=105,W=68,GW=7.32,ppm=8,zoomed=null; // zoomed: a small exercise is seen from close by, {x,y,vis,H}: its middle, and how many metres fit in the picture
 function pr(x,y){if(zoomed&&board){const s=Math.min((cw-20)/zoomed.vis,(ch-14)/zoomed.H);return[cw/2+(x-zoomed.x)*s,ch/2+(y-zoomed.y)*s,s]}if(board){const s=Math.min((cw-20)/(L+4),(ch-14)/(W+2));return[cw/2+(x-L/2)*s,ch/2+(y-W/2)*s,s]}
   const k=1/(1+(1-(zoomed?(y-zoomed.y)/zoomed.H+.5:y/W))*.62),k0=1/1.62;return[cw/2+(x-cam)*ppm*k,ch*(.23+.72*(k-k0)/(1-k0)),ppm*k]}

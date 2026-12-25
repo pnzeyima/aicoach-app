@@ -1,6 +1,6 @@
 // Saves the whole app on the phone, so it opens without internet.
 // VERSION is written by: node tools/release.js    A new version is fetched in the background; js/start.js then opens it, or offers it with a button.
-const VERSION = '726f8789a651';
+const VERSION = 'f2cf1e5ca2bd';
 const FILES = ['./', 'css/app.css', 'js/base.js', 'js/brain.js', 'js/server-settings.js', 'js/server.js', 'js/preview-server.js', 'js/ai.js', 'js/account.js', 'js/lessons.js', 'js/situations.js', 'js/match.js', 'js/plan-match.js', 'js/plan-worker.js', 'js/plan-tab.js', 'js/matchday-rules.js', 'js/matchday.js', 'js/share.js', 'js/ways.js', 'js/player.js', 'js/pitch.js', 'js/screen.js', 'js/threed.js', 'js/view3d.js', 'js/match3d.js', 'js/follow3d.js', 'js/quality3d.js', 'js/vendor/three.min.js', 'models/player.bin', 'models/player-low.bin', 'js/match-tab.js', 'js/training.js', 'js/decide.js', 'js/coach.js', 'js/home.js', 'js/start.js',
   'fonts/brand.woff2', 'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-500-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-mask-512.png', 'icons/mark.svg', 'icons/lines.svg'];
 const NAME = 'aicoach-' + VERSION;

@@ -10,7 +10,7 @@ const smooth=u=>{u=clamp(u,0,1);return u*u*(3-2*u)},angle=a=>Math.atan2(Math.sin
 let S={k:1,x:50,y:50}; // drills are drawn big on the board; here they get their real size around their own middle
 const wx=x=>(S.x+(x-S.x)*S.k-50)*1.05,wz=y=>(S.y+(y-S.y)*S.k-50)*.68,X=V(1,0,0),Y=V(0,1,0),Z=V(0,0,1);
 const coneSkin=new T.MeshStandardMaterial({color:'#ff6a1f',roughness:.7});
-let ren,world,cam,sun,ball,ring,aids,cones,you,body,men={},pool={},shown=null,step=-1,lastT=0,plan=null,camera='tv',jump=false,simple=null,grade=makeQuality(ls.get('quality4',null)),lastPaint=0;
+let ren,world,cam,sun,ball,ring,aids,cones,you,body,men={},pool={},shown=null,step=-1,lastT=0,plan=null,camera='tv',jump=false,simple=null,grade=makeQuality(ls.get('quality5',null)),lastPaint=0;
 const look=V(),eye=V(),B={p:V(),err:V(),rest:true,owner:null,hands:false};
 
 /* ----- the player model (made by tools/make-player.py) ----- */
@@ -366,7 +366,7 @@ export async function open(canvas){
   if(!world){[body]=await Promise.all([loadBody('player.bin'),document.fonts?.load('700 40px "Barlow Condensed"')]);build();applyLevel()}
   shown=null;size();
 }
-export function size(){if(!ren)return;const r=ren.domElement.getBoundingClientRect();if(!r.width)return;ren.setPixelRatio(Math.min(devicePixelRatio||1,LEVELS[grade.level].ratio));ren.setSize(r.width,r.height,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix()}
+export function size(){if(!ren)return;const r=ren.domElement.getBoundingClientRect();if(!r.width)return;const[w,h]=dotsOf(ren.domElement);ren.setPixelRatio(1);ren.setSize(w,h,false);cam.aspect=r.width/r.height;cam.updateProjectionMatrix()}
 export function view(name){jump=jump||camera!=name;camera=name;if(name=='tv'){release();if(cam)lens(30)}}
 export{setWho,turn,followed,applyLevel};
 export const info=()=>({fps:Math.round(grade.fps),level:grade.level,grade,B,men,plan,ren,cam});
@@ -405,7 +405,7 @@ function paint(real){
   ren.render(world,cam);
   if(!(real>0))return;
   const now=performance.now(),todo=lastPaint&&grade.add((now-lastPaint)/1000);lastPaint=now; // the real clock, because the main loop never reports more than .05 s
-  if(todo)ls.set('quality4',grade.save());if(todo=='change')applyLevel();if(todo=='stop')dispatchEvent(new Event('slow3d'));
+  if(todo)ls.set('quality5',grade.save());if(todo=='change')applyLevel();if(todo=='stop')dispatchEvent(new Event('slow3d'));
 }
 // Which players are on the pitch. They are made once and used again.
 function cast(ids){

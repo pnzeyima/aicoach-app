@@ -42,10 +42,11 @@ function show3(){const o=on3();if($('cv3').hidden==o){$('cv3').hidden=!o;$('cv')
 function draw3(dt,real){
   if(!show3())return false;
   const M=mode=='match',at=M?G:scene.s; // in the match the time that passed is enough to know if something moved
-  still3=dt>0?0:still3+real;if(still3<2||draw3.s!=at||!M&&(draw3.k!=scene.k||draw3.t!=scene.t)){if(M){if(V3.match(dt*1.4,real)&&playing){playing=false;ui()}}else{$('cv3').style.opacity=1;V3.frame(dt,real)}if(count3){const i=V3.info();note3(`${i.fps} pictures per second, quality ${5-i.level} of 5`)}draw3.s=at;if(!M){draw3.k=scene.k;draw3.t=scene.t}} // rests when paused, to save the battery
+  still3=dt>0?0:still3+real;if(still3<2||draw3.s!=at||!M&&(draw3.k!=scene.k||draw3.t!=scene.t)){if(M){if(V3.match(dt*1.4,real)&&playing){playing=false;ui()}}else{$('cv3').style.opacity=1;V3.frame(dt,real)}if(count3){const i=V3.info();note3(`${i.fps} pictures per second, quality ${4-i.level} of 4, ${$('cv3').width} of ${dotsOf($('cv3'))[0]} dots`)}draw3.s=at;if(!M){draw3.k=scene.k;draw3.t=scene.t}} // rests when paused, to save the battery
   return true;
 }
 addEventListener('resize',()=>{if(on3()){V3.size();still3=0}});
+new ResizeObserver(()=>{const c=$('cv3');if(on3()&&c.offsetWidth&&dotsOf(c).join()!=c.width+','+c.height){V3.size();still3=0;V3.paint(0)}}).observe($('cv3'));
 // Android may take the 3D memory away when another app needs it. The drawing helps out until it comes back.
 $('cv3').addEventListener('webglcontextlost',e=>{e.preventDefault();gone3=true;if(++lost3>4)fail3();show3();viewName();draw()});
 $('cv3').addEventListener('webglcontextrestored',()=>{gone3=false;still3=0;show3();viewName()});
