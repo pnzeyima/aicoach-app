@@ -9,6 +9,9 @@ export async function answer(path,o){
     const u=db.users.find(u=>u.email==b.email);
     if(name=='signup'){if(u)return give({error_code:'user_already_exists'},422);const n={id:'u'+ ++db.n,email:b.email,password:b.password,players:[],sessions:[],notes:[]};db.users.push(n);return login(n)}
     if(name=='logout')return give(null,204);
+    if(name=='recover')return give({});
+    if(name=='verify')return u&&b.token=='123456'?login(u):give({error_code:'otp_expired'},403);
+    if(name=='user'){const w=db.users.find(u=>'Bearer t'+u.id==o.headers.authorization);if(w.password==b.password)return give({error_code:'same_password'},422);w.password=b.password;return give({})}
     if(q.get('grant_type')=='password')return u&&u.password==b.password?login(u):give({error_code:'invalid_credentials'},400);
     const r=db.users.find(u=>'t'+u.id==b.refresh_token);return r?login(r):give({error_code:'refresh_token_not_found'},400);
   }

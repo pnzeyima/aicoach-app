@@ -30,7 +30,7 @@ export function follow(real,cut,me,eyes){
   const a=F.yaw+F.turn,x=Math.sin(a),z=Math.cos(a),p=V();
   if(eyes){ // the eyes move with the head, without its fast shaking
     const h=m.bones.head.matrixWorld.elements,o=V(h[12]-m.x,h[13]+.09,h[14]-m.z);if(cut||F.u==0)F.off.copy(o);else F.off.lerp(o,1-Math.exp(-real*6));
-    p.set(m.x+F.off.x+x*.1,F.off.y,m.z+F.off.z+z*.1);
+    p.set(m.x+F.off.x+x*.1,Math.max(1.25,F.off.y),m.z+F.off.z+z*.1); // in a slide the picture does not go down to the grass
   }else p.set(m.x-x*5.4-z*.8,2.75,m.z-z*5.4+x*.8);
   F.u=Math.min(1,F.u+real/.7);F.at.lerpVectors(F.from,p,smooth(F.u));if(F.u==1)F.at.copy(p);
   const hide=eyes&&F.u>.75?m:null;if(hide!=F.hidden){show(F.hidden,true);show(hide,false);F.hidden=hide}

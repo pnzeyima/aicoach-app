@@ -26,7 +26,7 @@ function deeper(){if(!window.claude&&!history.state?.deep)try{history.pushState(
 addEventListener('popstate',()=>{
   if($('sheet')?.open){$('sheet').close();return deeper()}
   if(tab=='home'||history.state?.deep)return;
-  if(tab=='account'&&$('p-account').dataset.sub){renderAccount();return deeper()}
+  if(tab=='account'&&$('p-account').dataset.sub){stopReset();renderAccount();return deeper()}
   if(innerWidth<900&&$('stage').offsetWidth){if(tab=='decide'&&D)leaveRound();else $('shut').onclick()}else if(PART[tab]&&PART[tab]!=tab)show(PART[tab]);else return show('home');
   deeper();
 });

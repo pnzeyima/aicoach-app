@@ -8,7 +8,7 @@ const OWN=(()=>{
   const keep=()=>ls.set(K+'account',me);
   const setKey=k=>{key=k&&{a:k.access_token,r:k.refresh_token,till:Date.now()+(k.expires_in||3600)*1000,id:k.user?.id||key?.id};ls.set(K+'login',key)};
   async function problem(r){let b={};try{b=await r.json()}catch{}const c=b.error_code||(b.code=='P0001'||!b.message&&b.error?b.message||b.error:'');return oops(typeof c=='string'&&/^[a-z_]+$/.test(c)?c:r.status==401?'sign_in':'broken')}
-  const auth=async(path,body,token)=>{const r=await net('/auth/v1/'+path,{method:'POST',headers:{apikey:SERVER.key,'content-type':'application/json',...(token&&{authorization:'Bearer '+token})},body:JSON.stringify(body)});if(!r.ok)throw await problem(r);return r.status==204?null:r.json()};
+  const auth=async(path,body,token,method='POST')=>{const r=await net('/auth/v1/'+path,{method,headers:{apikey:SERVER.key,'content-type':'application/json',...(token&&{authorization:'Bearer '+token})},body:JSON.stringify(body)});if(!r.ok)throw await problem(r);return r.status==204?null:r.json()};
   // A login works for an hour, then we ask for a new one. Only when the server says no, the person must sign in again.
   async function token(force){
     const k=ls.get(K+'login',null);if(k&&key&&k.id==key.id&&k.till>key.till){key=k;force=false} // another tab already has a newer one
@@ -22,6 +22,7 @@ const OWN=(()=>{
     if(r.status==401&&!again)return call(path,o,true);if(!r.ok)throw await problem(r);return r;
   }
   const rest=async(path,o)=>{const r=await call('/rest/v1/'+path,o),t=await r.text();return t?JSON.parse(t):null},rpc=(f,a={})=>rest('rpc/'+f,{method:'POST',body:JSON.stringify(a)});
+  let proven=null; // the login that came with a code from an email: used only to save the new password
   function forget(){for(const p of me.players)for(const k of['log','prof','decide','seen'])ls.drop(k+'-'+p.id);setKey(null);me={players:[]};keep()} // nothing of this account stays on the phone
   // The coach answers in lines of JSON, piece by piece.
   async function stream(body,{signal,onText}={}){
@@ -32,11 +33,19 @@ const OWN=(()=>{
     if(!end)throw oops('offline');return{text,sources:end.sources||[]};
   }
   return{
-    preview,on:!!SERVER.url||preview,
+    preview,on:!!SERVER.url||preview,mail:!!SERVER.mail||preview,
     get user(){return key&&{email:me.email||''}},get open(){return !!me.open},get players(){return me.players},get player(){return me.players.find(p=>p.id==me.active)||null},
     // Returns false when the person must first open an email.
     async signUp(email,password,terms){const r=await auth('signup',{email,password});if(!r.access_token)return false;setKey(r);me={email,players:[]};keep();await this.openAccount(terms);return true},
     async signIn(email,password){setKey(await auth('token?grant_type=password',{email,password}));me={email,players:[]};keep();await this.load()},
+    // A new password: first a code by email, then the code together with the new password. The server never tells whether an email has an account.
+    async sendCode(email){proven=null;await auth('recover',{email})},
+    async newPassword(email,code,password){
+      if(proven?.email!=email)proven={email,k:await auth('verify',{type:'recovery',email,token:code})}; // a code works once, so it is remembered when the password is refused
+      const{k}=proven;try{await auth('user',{password},k.access_token,'PUT')}catch(e){if(e.code!='same_password'){if(!['weak_password','offline','broken'].includes(e.code)&&!/rate_limit/.test(e.code))proven=null;throw e}}
+      proven=null;auth('logout?scope=others',{},k.access_token).catch(()=>{}); // other phones must sign in again
+      setKey(k);me={email,players:[]};keep();await this.load();
+    },
     async openAccount(terms){await rpc('open_account',{adult:true,terms_version:terms});me.open=true;keep()},
     async signOut(){const a=key?.a;forget();if(a)auth('logout?scope=local',{},a).catch(()=>{})},
     async load(){const[a,p]=await Promise.all([rest('accounts?select=terms'),rest('players?select=id,nick,birth_year,position&order=created_at')]);me.open=!!a.length;for(const o of me.players)if(!p.some(x=>x.id==o.id))for(const k of['log','prof','decide','seen'])ls.drop(k+'-'+o.id);me.players=p;if(!p.some(x=>x.id==me.active))me.active=p[0]?.id;keep()},
