@@ -90,4 +90,4 @@ ex('b-third','brain','all',12,'Play to the third player','3 times 2 minutes',[23
 const EX=Object.fromEntries(EXERCISES.map(e=>[e.id,e]));
 const HAVE={all:['ball','wall','all'],wall:['ball','wall'],ball:['ball'],none:[]}; // what can be done with what the player has
 // Exercises for one skill that fit the age and what the player has, the ones for other players first when there are players.
-const fitting=(f,age,eq)=>{const all=EXERCISES.filter(e=>e.f==f&&HAVE[eq].includes(e.need)&&(eq!='all'||e.need!='wall')),ok=all.filter(e=>e.from<=age),l=ok.length?ok:all.slice().sort((a,b)=>a.from-b.from).slice(0,1);return l.sort((a,b)=>(b.need=='all')-(a.need=='all'))};
+const fitting=(f,age,eq)=>{const all=TIER.exercises().filter(e=>e.f==f&&HAVE[eq].includes(e.need)&&(eq!='all'||e.need!='wall')),ok=all.filter(e=>e.from<=age),l=ok.length?ok:all.slice().sort((a,b)=>a.from-b.from).slice(0,1);return l.sort((a,b)=>(b.need=='all')-(a.need=='all'))};

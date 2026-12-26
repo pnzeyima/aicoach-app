@@ -1,7 +1,7 @@
 /* ---------- HOME: the first screen, with one clear next step ---------- */
 const seen=()=>ls.get(my('seen'),[]); // titles of the lessons this player has opened; only on this phone
-function openLesson(i){const s=LESSONS[i],l=seen();if(!l.includes(s.title))ls.set(my('seen'),[...l,s.title]);if(tab!='learn')show('learn');loadScene(s);renderLessons();document.querySelector(`[data-l="${i}"]`).scrollIntoView({block:'nearest'})}
-function renderLessons(){const l=seen();document.querySelectorAll('#lessons .item').forEach((b,i)=>b.classList.toggle('seen',l.includes(LESSONS[i].title)))}
+function openLesson(i){if(!TIER.open('lesson',i))return upgrade(`“${LESSONS[i].title}” opens with ${tierName(1)}. The first ${FREE.lessons} lessons are free.`);const s=LESSONS[i],l=seen();if(!l.includes(s.title))ls.set(my('seen'),[...l,s.title]);if(tab!='learn')show('learn');loadScene(s);renderLessons();document.querySelector(`[data-l="${i}"]`).scrollIntoView({block:'nearest'})}
+function renderLessons(){const l=seen();document.querySelectorAll('#lessons .item').forEach((b,i)=>{b.classList.toggle('seen',l.includes(LESSONS[i].title));const shut=!TIER.open('lesson',i);b.classList.toggle('shut',shut);b.querySelector('.lock')?.remove();if(shut)b.append(lockTag(TIER.need.lesson(i)))})}
 $('lessons').onclick=e=>{const b=e.target.closest('.item');if(b)openLesson(+b.dataset.l)};
 const PICS={ // small line drawings for the menu and the cards
   home:'<path d="M3 11.500 12 4l9 7.500M5.500 10v10h13V10M10 20v-6h4v6"/>',learn:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/>',match:'<rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.800"/>',
@@ -9,19 +9,19 @@ const PICS={ // small line drawings for the menu and the cards
 const picture=k=>{const s=el('span',null,'pic');s.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PICS[k]}</svg>`;return s};
 document.querySelectorAll('#tabs button').forEach(b=>b.prepend(picture(b.dataset.t)));
 function renderHome(){
-  const l=seen(),i=LESSONS.findIndex(s=>!l.includes(s.title)),new1=!l.length,hero=el('div',null,'hero'),nick=AI.account&&OWN.player?.nick;
+  const l=seen(),i=LESSONS.findIndex((s,k)=>TIER.open('lesson',k)&&!l.includes(s.title)),new1=!l.length,hero=el('div',null,'hero'),nick=AI.account&&OWN.player?.nick;
   hero.append(el('h2',new1&&!weekSet()?'Learn football by watching it':nick?`Welcome back, ${nick}`:'Welcome back'));
   const w=thisWeek(),q=w&&w.items[w.next];
   if(q)hero.append(el('p',`This week: ${w.did} of ${w.list.length} trainings done. Next: ${FOCUS[q.f][0].toLowerCase()}, ${w.min} minutes.`),btn('Start training',()=>startDayOf(q.f,w.min),'go wide'),btn(i<0?'What would you do?':'Next lesson: '+LESSONS[i].title,()=>i<0?show('decide'):openLesson(i),'ghost wide'));
-  else if(i<0)hero.append(el('p','You have opened every lesson. Now decide for yourself in a match.'),btn('What would you do?',()=>show('decide'),'go wide'));
+  else if(i<0)hero.append(el('p',`You have opened ${TIER.open('lesson',LESSONS.length-1)?'every lesson':`all ${FREE.lessons} free lessons`}. Now decide for yourself in a match.`),btn('What would you do?',()=>show('decide'),'go wide'));
   else hero.append(el('p',new1?'Players move on the pitch and show you what to do. No account needed.':`Your next lesson: ${LESSONS[i].title}. ${LESSONS[i].about}`),btn(new1?'Start your first lesson':'Start the next lesson',()=>openLesson(i),'go wide'));
   const cards=el('div',null,'cards'),card=(k,t,s,f)=>{const b=btn(null,f,'card');b.append(picture(k),el('b',t),el('span',s));cards.append(b)};
-  card('decide','What would you do?','The match stops. You choose.',()=>show('decide'));
+  card('decide','What would you do?',decided.length?`${POINTS.sum(bests)} points. ${todayDone()?'Five done today.':'Five situations wait for you today.'}`:'The match stops. You choose.',()=>show('decide'));
   card('match','Play a match','Pick a team and a plan.',()=>{day.open=false;show('match')});
   card('train','My training plan','A plan for your week, with exercises.',()=>show('week'));
   card('ask','Ask the coach','Get an answer on the pitch.',()=>show('ask'));
   const more=el('div',null,'row coachrow');more.append(btn('My team',()=>show('team')),btn('Next opponent',()=>show('next')),btn('Half-time help',()=>show('half')),btn('Match day helper',()=>openDay(true)),btn('Test a match plan',()=>{prep=true;openDay(false)}));
-  $('p-home').replaceChildren(hero,cards,el('h3','For team coaches'),more);
+  const plans=box('row coachrow',el('span',`Your plan: ${tierName(TIER.now)}`),btn('See the plans',()=>upgrade()));plans.id='h-plan';$('p-home').replaceChildren(hero,cards,el('h3','For team coaches'),more,...(TIER.now<2?[el('h3','Your plan'),plans]:[]));
 }
 /* The Back button of the phone goes one step back in the app, and leaves it only from Home. */
 function deeper(){if(!window.claude&&!history.state?.deep)try{history.pushState({deep:1},'')}catch{}}
@@ -29,6 +29,6 @@ addEventListener('popstate',()=>{
   if($('sheet')?.open){$('sheet').close();return deeper()}
   if(tab=='home'||history.state?.deep)return;
   if(tab=='account'&&$('p-account').dataset.sub){stopReset();renderAccount();return deeper()}
-  if(innerWidth<900&&$('stage').offsetWidth){if(tab=='decide'&&D)leaveRound();else $('shut').onclick()}else if(PART[tab]&&PART[tab]!=tab)show(PART[tab]);else return show('home');
+  if(innerWidth<900&&$('stage').offsetWidth){if(tab=='decide'&&D)leaveRound();else $('shut').onclick()}else if(tab=='plans'&&plansFrom&&!['home','plans','account'].includes(plansFrom))show(plansFrom);else if(PART[tab]&&PART[tab]!=tab)show(PART[tab]);else return show('home');
   deeper();
 });

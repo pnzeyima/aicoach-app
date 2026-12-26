@@ -31,11 +31,13 @@ function teamPlan(here){
   for(const p of teamParts(t,nameOf)){const d=el('div',null,'drill');d.append(el('span',p.min+' min','t'),el('h3',p.h));if(p.p)d.append(el('p',p.p));if(p.d)d.append(see(p.d));for(const g of p.groups||[])d.append(box('box',el('h3',g.h),el('p',g.who,'plan'),el('p',g.p),see(g.d)));out.push(d)}
   const L=letters(),log=teamLog(),done=el('p',log.length?`${log.length} team training${log.length==1?'':'s'} saved on this phone.`:'','mute');done.setAttribute('role','status');
   out.push(btn('Share or print',()=>SHEET.open(teamSheet,here.some(p=>L[p.id]!=p.name)?here.filter(p=>L[p.id]!=p.name).map(p=>[L[p.id],p.name]):null),'wide'));
+  out.push(box('box',el('h3','Decide together'),el('p','Five situations about today’s theme, without a clock. Everybody points at an answer first, then you tap it. It does not change anybody’s points.'),btn('Start with the team',()=>decideTogether(t.f),'wide')));
   const how=el('div',null,'drill'),save=k=>()=>{team.log=[...log,{f:t.f,how:k,at:Date.now()}].slice(-200);keepTeam();for(const b of how.querySelectorAll('button'))b.disabled=true;done.textContent='Saved. Next time the training changes.'};
   how.append(el('h3','How did it go?'),box('row acts',btn('Too easy',save('easy')),btn('Just right',save('right')),btn('Too hard',save('hard'))),done);
   out.push(how,box('box',el('h3','Keep the players safe'),...teamSafe().map(x=>el('p',x))));return out;
 }
 function renderTeam(){
+  if(!TIER.open('tool','team')){$('p-team').replaceChildren(el('h2','My team'),lockBox('My team','Add your players and what each of them works on. The app makes one training for the whole team, with groups, small games and every exercise on the pitch.',1),...(team.players.length?[el('p','Your list of players is still on this phone.','mute')]:[]),box('box',el('h3','Free for every coach'),box('row acts',btn('Match day helper',()=>openDay(true)),btn('Half-time help',()=>show('half')))));return}
   const p=$('p-team'),top=$('panes').scrollTop,s=teamSet(),set=(k,v)=>{team.train={...s,[k]:v};teamChanged()},here=team.players.filter(x=>!team.away.includes(x.id)),some=team.players.length,out=[el('h2','My team')];
   const list=[...addPlayers('tm-name',teamChanged)];if(some)list.push(...team.players.map(playerRow));list.push(el('p',onlyHere,'mute'));
   if(!some)out.push(el('p','Add your players, and the app makes one training for all of them, with every exercise on the pitch.'),box('box',el('h3','Your players'),...list,el('p','You can type several names with commas between them.','mute')));
@@ -53,7 +55,7 @@ function renderTeam(){
 const exSet={f:'',eq:'all'};
 function renderExercises(){
   const need={ball:'You need one ball',wall:'You need a ball and a wall'},l=EXERCISES.filter(e=>(!exSet.f||e.f==exSet.f)&&HAVE[exSet.eq].includes(e.need)),again=k=>v=>{exSet[k]=v;const t=document.activeElement?.id;renderExercises();$(t)?.focus()};
-  const out=[el('h2','All exercises'),el('p','Tap an exercise to see it on the pitch.','mute'),box('grid',pickList('Skill','x-f',[['','All skills'],...Object.entries(FOCUS).map(([k,v])=>[k,v[0]])],exSet.f,again('f')),pickList('You have','x-eq',[['all','Everything'],['wall','Ball and a wall'],['ball','Only a ball']],exSet.eq,again('eq'))),el('p',`${l.length} exercises`,'mute')];
-  for(const f in FOCUS){const m=l.filter(e=>e.f==f);if(!m.length)continue;out.push(el('h3',FOCUS[f][0]));for(const e of m){const b=btn(null,()=>loadScene(DRILLS[e.id]),'item');b.dataset.x=e.id;b.append(el('b',DRILLS[e.id].title),el('span',`From age ${e.from}. ${e.need=='all'?`For ${TEAM.need(e.id)} players`:need[e.need]}. ${e.n}.`));out.push(b)}}
+  const out=[el('h2','All exercises'),el('p','Tap an exercise to see it on the pitch.','mute'),box('grid',pickList('Skill','x-f',[['','All skills'],...Object.entries(FOCUS).map(([k,v])=>[k,v[0]])],exSet.f,again('f')),pickList('You have','x-eq',[['all','Everything'],['wall','Ball and a wall'],['ball','Only a ball']],exSet.eq,again('eq'))),el('p',`${l.length} exercises${TIER.now?'':`, ${l.filter(e=>TIER.open('exercise',e.id)).length} of them free`}`,'mute')];
+  for(const f in FOCUS){const m=l.filter(e=>e.f==f);if(!m.length)continue;out.push(el('h3',FOCUS[f][0]));for(const e of m){const shut=!TIER.open('exercise',e.id),b=btn(null,()=>shut?upgrade(`“${DRILLS[e.id].title}” opens with ${tierName(1)}. ${FREE.exercises.length} exercises are free.`):loadScene(DRILLS[e.id]),'item'+(shut?' shut':''));b.dataset.x=e.id;b.append(el('b',DRILLS[e.id].title),el('span',`From age ${e.from}. ${e.need=='all'?`For ${TEAM.need(e.id)} players`:need[e.need]}. ${e.n}.`));if(shut)b.append(lockTag(1));out.push(b)}}
   $('p-exercises').replaceChildren(...out);
 }

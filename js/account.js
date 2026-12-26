@@ -1,8 +1,8 @@
 /* ---------- ACCOUNT: sign in, players, own data ---------- */
 // Test version of the privacy text. A lawyer must check it before the app is sold. Change TERMS after every change.
-const TERMS='test-3',PRIVACY=[
+const TERMS='test-4',PRIVACY=[
   'An account belongs to an adult. A child has no account: a parent or guardian adds the child as a player.',
-  'We save your email address, and for each player a nickname, birth year, position, how each training went and the results of small tests. We also save the notes of the coach, and how many questions you asked and what they cost. We do not save your conversations.',
+  'We save your email address, and for each player a nickname, birth year, position, how each training went, the results of small tests and the best result in each situation of Decide. We also save your plan, which plan you would like, the notes of the coach, and how many questions you asked and what they cost. We do not save your conversations.',
   'Do not write a child’s full name, address, school or health details to the coach.',
   'When you ask the coach, your question goes to the AI company Anthropic, together with the player’s age, position, plan, recent trainings, test results and the coach’s notes, but not the nickname or your email. Anthropic can keep questions for 30 days, or longer when needed for safety or by law.',
   'When you search for an opponent, the name of the team, its country and its league go to Anthropic, which searches the internet. The app is only for adult teams there: do not search for children or for private people. What was found stays on your phone.',
@@ -46,7 +46,7 @@ function renderAccount(view){
     if(n&&!out.sure){out.sure=true;note.textContent=`${n==1?'1 training or test is':n+' trainings or tests are'} not saved on the server yet, because there is no connection. Tap “Sign out” again to lose ${n==1?'it':'them'}.`;return}
     await OWN.signOut();joining=false;await entered();
   });note.setAttribute('role','alert');
-  ls.set('joined',true);const old=OWN.open&&OWN.terms!=TERMS;if(!OWN.open||old)return head('One more step',old?el('p','The text about what we save has changed. New: the internet search about an opponent. Please read it and agree.'):'',form('Continue',async()=>{await OWN.openAccount(TERMS);await entered()},...agree()),out);
+  ls.set('joined',true);const old=OWN.open&&OWN.terms!=TERMS;if(!OWN.open||old)return head('One more step',old?el('p','The text about what we save has changed. New: your points in Decide are saved, and so is your plan. Please read it and agree.'):'',form('Continue',async()=>{await OWN.openAccount(TERMS);await entered()},...agree()),out);
   if(view=='add'||!OWN.players.length){
     const y=new Date().getFullYear(),nick=field('a-nick','Nickname, not the full name','text',{maxLength:20,autocomplete:'off'}),born=field('a-born','Birth year','number',{min:y-100,max:y-4,inputMode:'numeric'}),pos=el('label','Position'),s=$('t-pos').cloneNode(true),yes=tick('a-guard','I am the parent or guardian of this child, or have their permission, and I agree that this is saved');
     s.id='a-pos';s.value='Any';pos.append(s);yes.hidden=true;born.lastChild.oninput=()=>{const c=y-born.lastChild.value<=18;yes.hidden=!c;yes.firstChild.required=c};
@@ -58,13 +58,13 @@ function renderAccount(view){
   for(const q of OWN.players){const on=q==OWN.player,r=el('div',null,'row who'),b=btn('',async()=>{OWN.choose(q.id);await entered()},'item');const t=el('span');t.append(el('b',q.nick),`Born ${q.birth_year}, ${q.position=='Any'?'any position':q.position.toLowerCase()}`);b.append(badge(q.nick),t);if(on)b.append(el('span','✓ Training','now'));b.setAttribute('aria-pressed',on);r.append(b);list.append(r);const x=btn('Delete '+q.nick,()=>renderAccount(q));gone.append(x)}
   const save=btn('Download my data',async()=>{save.disabled=true;msg.textContent='';try{const d=await OWN.exportData(),a=el('a');d.email=OWN.user.email;d.decide_on_this_phone=OWN.players.map(q=>({player:q.id,answers:ls.get('decide-'+q.id,[]),lessons:ls.get('seen-'+q.id,[]),plan:ls.get('week-'+q.id,null)}));a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download='supertrainaz-my-data.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);msg.textContent='Saved in your downloads.'}catch(e){msg.textContent=say(e)}save.disabled=false});
   const more=el('details',null,'set'),drop=btn('Delete account',()=>renderAccount('delete'));gone.append(drop);
-  more.append(el('summary','Settings and my data'),el('p','Your answers in Decide and the lessons you opened are kept only on this phone, and go away when you sign out.','mute'),box('row',save),msg,privacy(),el('h3','Delete'),gone);
+  more.append(el('summary','Settings and my data'),el('p','The lessons you opened, your weekly plan and the list of your answers in Decide are kept only on this phone, and go away when you sign out. Your points are saved in your account.','mute'),box('row',save),msg,privacy(),el('h3','Delete'),gone);
   const mine=el('div',null,'row mine');mine.append(el('span',OWN.user.email),out);
-  head('Who is training?',list,OWN.players.length<8?btn('+ Add a player',()=>renderAccount('add'),'wide'):'',btn(`Go on as ${OWN.player.nick}`,()=>show('home'),'go wide'),mine,note,more);
+  head('Who is training?',planLine(),list,OWN.players.length<8?btn('+ Add a player',()=>renderAccount('add'),'wide'):'',btn(`Go on as ${OWN.player.nick}`,()=>show('home'),'go wide'),mine,note,more);
 }
 // After signing in or out, or choosing another player: everything on the screen belongs to that player.
 async function entered(){
-  usePlayer(OWN.player);useDecide();renderLessons();if(tab=='home')renderHome();notes=OWN.user?[]:ls.get('notes',[]);renderNotes();newChat();renderAccount();if(!$('p-account').hidden)$('panes').scrollTop=0;await syncing;await syncAccount();
+  usePlan();usePlayer(OWN.player);useDecide();renderLessons();if(tab=='home')renderHome();notes=OWN.user?[]:ls.get('notes',[]);renderNotes();newChat();renderAccount();if(!$('p-account').hidden)$('panes').scrollTop=0;const want=ls.get('want',null);if(want&&OWN.user&&OWN.open){ls.drop('want');try{await OWN.wishPlan(want);renderAccount()}catch{}}await syncing;await syncAccount();
 }
 // Sends and gets what changed. Without internet the phone keeps everything until the next time.
 let syncing=null;const unsent=q=>ls.get('log-'+q.id,[]).filter(l=>!l.up).length+(OWN.terms==TERMS?ls.get('tests-'+q.id,[]).filter(l=>!l.up).length:0);
@@ -74,13 +74,14 @@ function syncAccount(){if(syncing)onceMore=true;return syncing??=(async()=>{
   try{const p=OWN.player;for(const q of OWN.players)if(q!=p&&ls.get('log-'+q.id,[]).some(l=>!l.up)){const l=await OWN.syncSessions(q.id,ls.get('log-'+q.id,[]));ls.set('log-'+q.id,l)}
     if(p){const got=await OWN.syncSessions(p.id,ls.get(my('log'),[]));if(whose!=p.id)return;const have=new Set(got.map(l=>l.at)),new2=log.filter(l=>!l.up&&!have.has(l.at));log=[...got,...new2].sort((a,b)=>a.at-b.at).slice(-300);ls.set(my('log'),log);plan()}
     if(OWN.terms==TERMS)for(const q of OWN.players){const mine=ls.get('tests-'+q.id,[]);if(q!=p&&!mine.some(l=>!l.up))continue;const got=await OWN.syncTests(q.id,mine),has=new Set(got.map(l=>l.at+l.k));ls.set('tests-'+q.id,[...got,...ls.get('tests-'+q.id,[]).filter(l=>!l.up&&!has.has(l.at+l.k))].sort((a,b)=>a.at-b.at).slice(-300))}
+    if(OWN.terms==TERMS&&p&&whose==p.id){const all=await OWN.syncBest(p.id,bests,POINTS.merge);if(whose==p.id){bests=POINTS.merge(bests,all);ls.set(my('best'),bests);if(tab=='decide'&&!D&&!pic&&decidePage=='home')decideHome()}}
     const n=await OWN.notes();if(OWN.user){notes=n;renderNotes()}}catch(e){if(e.code=='sign_in')setTimeout(entered)}
 })().finally(()=>{syncing=null;if(onceMore){onceMore=false;return syncAccount()}})}
 // When the app opens: first what the phone knows, then the news from the server.
 async function startAccount(){
-  if(!AI.account)return;usePlayer(OWN.player);useDecide();renderLessons();if(tab=='home')renderHome();renderAccount();if(!OWN.user)return;
-  const was=OWN.player?.id,had=OWN.open;try{await OWN.load()}catch(e){if(e.code!='sign_in')return}
-  if(was!=OWN.player?.id||had!=OWN.open||!OWN.user)return entered();
+  if(!AI.account)return;usePlan();usePlayer(OWN.player);useDecide();renderLessons();if(tab=='home')renderHome();renderAccount();if(!OWN.user)return;
+  const was=OWN.player?.id,had=OWN.open,tier=OWN.plan;try{await OWN.load()}catch(e){if(e.code!='sign_in')return}
+  if(was!=OWN.player?.id||had!=OWN.open||!OWN.user||tier!=OWN.plan)return entered();
   renderAccount();await syncAccount();
 }
 addEventListener('online',()=>{if(AI.account)syncAccount()});

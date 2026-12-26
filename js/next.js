@@ -50,6 +50,7 @@ function nextSheet(){
     parts:[{h:'What we saw',p:`They are ${nextWords()}.`},...p.parts.map(q=>({h:q.h,p:'',list:q.tips.map((t,i)=>[i+1+'.',t.t])})),{h:'How we play',p:`${STYLES[p.mine.s][0]}. ${p.mine.why}`}]};
 }
 function renderNext(){
+  if(!TIER.open('tool','next'))return $('p-next').replaceChildren(el('h2','Next opponent'),lockBox('Next opponent','Describe how the opponent plays. The app makes a plan for your team, a training for the week and a talk for the players, and it can look up adult teams on the internet.',1),box('box',el('h3','Free for every coach'),box('row acts',btn('Match day helper',()=>openDay(true)),btn('Half-time help',()=>show('half')))));
   const n=nextSet(),top=$('panes').scrollTop,p=NEXT.plan(n,n.s),out=[el('h2','The next opponent')],list=o=>Object.entries(o).map(([k,v])=>[k,Array.isArray(v)?v[0]:v]),F=FORMS[n.size].map(f=>[f,f]);
   const name=el('label','Name (you can leave it empty)'),inp=el('input');Object.assign(inp,{id:'n-name',maxLength:30,value:n.name,autocomplete:'off'});inp.onchange=()=>setNext('name',inp.value.trim());name.append(inp);name.className='all';
   const age=el('label','Age of our players'),ai=el('input');Object.assign(ai,{id:'n-age',type:'number',min:4,max:60,value:n.age});ai.onchange=()=>setNext('age',cl(Math.round(+ai.value)||n.age,4,60));age.append(ai);stepper(ai);

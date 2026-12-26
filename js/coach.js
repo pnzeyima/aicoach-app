@@ -9,7 +9,7 @@ function renderNotes(){
     (o.sources||[]).forEach(s=>{if(!/^https?:\/\//.test(s.url))return;const a=document.createElement('a');a.href=s.url;a.textContent=s.title||s.url;a.style.cssText='display:block;font-size:14px;padding:4px 0;overflow-wrap:anywhere';d.append(a)});
     const b=document.createElement('button');b.textContent='Forget this note';b.onclick=async()=>{if(AI.canSave&&o.id){try{await AI.removeNote(o.id)}catch{$('s-msg').textContent='Could not remove that note.'}}else{notes=notes.filter(x=>x!==o);ls.set('notes',notes);renderNotes()}};d.append(b);n.append(d)});
 }
-const NO={no_search:'Searching the internet does not work here.',testers_only:'The coach is still being tested. Ask the person who invited you to add your email address.',day_limit:'You reached the limit for today. Come back tomorrow. Lessons, matches and training still work.',month_limit:'The coach has used its budget for this month. Lessons, matches and training still work.',off:'The coach is resting at the moment. Try again later.',no_account:'Finish your account first, with the button at the top right.',sign_in:'Please sign in again, with the button at the top right.',busy:'The coach is very busy. Try again in a minute.',refused:'The coach cannot answer this one. Ask it in another way.',too_long:'The answer became too long. Ask for a smaller part.'};
+const NO={no_search:'Searching the internet does not work here.',testers_only:'The coach is still being tested. Ask the person who invited you to add your email address.',plan_limit:'You used all questions of your plan for this month. Next month you get new ones, or choose a bigger plan.',day_limit:'You reached the limit for today. Come back tomorrow. Lessons, matches and training still work.',month_limit:'The coach has used its budget for this month. Lessons, matches and training still work.',off:'The coach is resting at the moment. Try again later.',no_account:'Finish your account first, with the button at the top right.',sign_in:'Please sign in again, with the button at the top right.',busy:'The coach is very busy. Try again in a minute.',refused:'The coach cannot answer this one. Ask it in another way.',too_long:'The answer became too long. Ask for a smaller part.'};
 const why=e=>AI.account&&NO[e?.code]?NO[e.code]:e?.code=='rate_limited'?'The coach needs a rest: the usage limit was reached. Try again later.':e?.code=='not_granted'?'Allow this page to use Claude, then try again.':'That did not work. Check your connection and try again.';
 let studying=false;
 async function study(topic){
@@ -20,12 +20,12 @@ async function study(topic){
     const saved=await AI.saveNote(o);
     if(!saved){notes.push(o);ls.set('notes',notes.slice(-30))}else if(!notes.some(n=>n.at==o.at))notes.push({id:'n'+o.at,...o});
     $('s-topic').value='';renderNotes();$('s-msg').textContent='Learned. The coach will use this note from now on.';
-  }catch(e){$('s-msg').textContent=why(e)}
+  }catch(e){$('s-msg').textContent=e?.code=='plan_limit'?`The coach has studied everything that ${tierName(TIER.now)} has for this month.`:why(e)}
   studying=false;$('s-go').disabled=false;
 }
 $('s-go').onclick=()=>study($('s-topic').value.trim()||nextTopic());
 $('s-auto').checked=ls.get('auto',false);$('s-auto').onchange=e=>{ls.set('auto',e.target.checked);if(e.target.checked)auto()};
-function auto(){const d=new Date().toDateString();if(AI.canAsk&&ls.get('auto',false)&&ls.get('day','')!=d){ls.set('day',d);setTimeout(()=>study(nextTopic()),4000)}}
+function auto(){const d='w'+WEEK.monday(Date.now());if(AI.canAsk&&ls.get('auto',false)&&ls.get('day','')!=d){ls.set('day',d);setTimeout(()=>study(nextTopic()),4000)}}
 
 /* ---------- COACH ---------- */
 // What is known about the player, the match and the notes; the rules of the coach are in js/brain.js.
@@ -48,7 +48,7 @@ async function ask(q){
     const m={role:'assistant',content:r.text,show:cut(r.text)||'Watch the pitch.'},k=r.text.match(/```(scene|match)\s*([\s\S]*?)```/);d.textContent=m.show;hear(d,m.show);
     if(k)try{const o=JSON.parse(k[2]);if(k[1]=='match')doMatch(o);else{m.scene=clean(o);loadScene(m.scene);addPlay(d,m.scene)}}catch{d.textContent+='\n\nI could not draw that one. Ask me to show it again.'}
     chat.push(m);if(!k&&tab=='ask')speak(m.show,'read');
-  }catch(e){if(mine!=shift){busy=null;$('send').textContent='Ask';return}chat.pop();d.textContent=e?.code=='aborted'||busy.signal.aborted?'Stopped.':why(e);if(!$('q').value)$('q').value=q}
+  }catch(e){if(mine!=shift){busy=null;$('send').textContent='Ask';return}chat.pop();d.textContent=e?.code=='aborted'||busy.signal.aborted?'Stopped.':why(e);if(e?.code=='plan_limit')d.append(btn('See the plans',()=>upgrade('You used all questions of this month.')));if(!$('q').value)$('q').value=q}
   busy=null;$('send').textContent='Ask';down();
 }
 $('askf').onsubmit=e=>{e.preventDefault();if(busy){busy.abort();return}const q=$('q').value.trim();if(q){$('q').value='';ask(q)}};

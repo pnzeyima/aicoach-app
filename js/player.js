@@ -7,7 +7,7 @@ function framesOf(s){
     const pos={...cur.pos},ways={};q.moves.forEach(m=>{if(pos[m.p])pos[m.p]=[m.x,m.y]});let sec=q.sec;
     for(const m of q.moves)if(pos[m.p]&&!s.freeze&&!s.me){const w=makeWay(m,cur.pos[m.p],pos[m.p],s,cur.pos,m.p);if(w){ways[m.p]=w;sec=Math.max(sec,w.all);const o=w.fooled;if(o&&!q.moves.some(n=>n.p==o.id))pos[o.id]=cur.pos[o.id].map((v,i)=>cl(v+o.by[i],0,100))}}
     if(!s.freeze&&!s.me)for(const id in pos)if(!ways[id])sec=Math.max(sec,hyp((pos[id][0]-cur.pos[id][0])*1.05,(pos[id][1]-cur.pos[id][1])*.68)*(s.size||1)/TOP); // nobody runs faster than people can
-    const n={from:cur,pos,ways,ball:q.ball??cur.ball,say:q.say,sec};frames.push(n);cur=n});
+    const n={from:cur,pos,ways,ball:q.ball??cur.ball,say:q.say,sec,over:q.over};frames.push(n);cur=n});
   return{P,frames};
 }
 function loadScene(s){

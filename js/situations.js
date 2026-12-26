@@ -8,7 +8,12 @@ const TYPES={
   duel:{name:'One against one',drill:'dribble'},
   combine:{name:'Playing together',lesson:'Give and go'},
   pressure:{name:'Under pressure',lesson:'Play out from the back'},
-  space:{name:'Finding space',lesson:'Switch the play'}};
+  space:{name:'Finding space',lesson:'Switch the play'},
+  press:{name:'Defending',lesson:'Compact defending'},
+  runs:{name:'Moving without the ball',lesson:'Third-man run'},
+  change:{name:'After winning or losing the ball',lesson:'Counter-press'},
+  keeper:{name:'Goalkeeper',lesson:'Defend a cross'},
+  restart:{name:'Corners, throw-ins, free kicks',lesson:'Corner played short'}};
 const LEVELS=[null,{name:'Starter',sec:10},{name:'Player',sec:7},{name:'Expert',sec:5}];
 const SITUATIONS=[
 /* ----- level 1 ----- */
@@ -136,3 +141,12 @@ const SITUATIONS=[
  shoot:c(0,st('Too far. The goalkeeper sees it all the way.','B1','B1:97,50',1.6))}
 ];
 const CHOICES=['pass','dribble','shoot','hold'];
+// The words on the buttons. to7 and so on: “Pass to 7”.
+const SAYS={pass:'Pass',dribble:'Dribble',shoot:'Shoot',hold:'Hold the ball',space:'Pass into the space',feet:'Pass to the feet',low:'Low pass across the goal',far:'Long pass to the far side',line:'Play it up the line',behind:'Pass behind the defence',back:'Pass back',turn:'Turn with the ball',clear:'Kick it far away',out:'Play it off the opponent',long:'Kick it long',cross:'Cross into the box',wait:'Wait for everybody'};
+const SAYS2={ // the same keys mean something else when you do not have the ball
+  press:{tackle:'Go for the ball',delay:'Slow the opponent down',cover:'Go back and close the space',track:'Stay with the runner',back:'Run back at once',foul:'Pull the shirt',stand:'Stop and wait',up:'Step up together',stay:'Stay where I am'},
+  runs:{come:'Come to the ball',behind:'Run behind the defence',wide:'Go to the side',stay:'Wait here',side:'Step to the side',near:'Run to the near post',far:'Run to the far post',edge:'Stop at the edge of the box',back:'Go back'},
+  change:{press:'Go for the ball at once',stand:'Stand still',back:'Sprint back',walk:'Walk',keep:'Stay behind the attack',join:'Run into the box'},
+  keeper:{rush:'Come out fast',step:'Small steps out',line:'Stay on the goal line',middle:'Go to the middle',up:'Stand outside the box',join:'Go to the halfway line'},
+  restart:{track:'Stay close to my player',watch:'Watch the ball',leave:'Run to the ball',keep:'Stay behind',join:'Run into the box',press:'Stand in front of them',run:'Run in with the kick',early:'Run in before the kick',long:'Throw along the line'}};
+const labelOf=(q,k)=>/^to\d/.test(k)?'Pass to '+k.slice(2):q.type=='restart'&&k=='long'&&q.id!='throwfree'?q.id=='fastfree'?'Long pass to 11':'Kick it long':SAYS2[q.type]?.[k]||SAYS[k];

@@ -237,7 +237,7 @@ function moveBall(t,dt,tau){
   if(plan.kicker&&tau>=0){
     if(!plan.kicked){plan.kicked=true;plan.p0=B.p.clone()}
     const u=(t-plan.t0)/(plan.t1-plan.t0);
-    if(u<1){const s=plan.hard?u:1-Math.pow(1-u,1.2),far=plan.p0.distanceTo(plan.end);B.p.lerpVectors(plan.p0,plan.end,s);B.p.y=mix(.11,plan.end.y,s)+(plan.shot?Math.sin(u*Math.PI)*.45:plan.save?Math.sin(u*Math.PI)*far*.035:far>28?4*u*(1-u)*far*.13:0)}
+    if(u<1){const s=plan.hard?u:1-Math.pow(1-u,1.2),far=plan.p0.distanceTo(plan.end);B.p.lerpVectors(plan.p0,plan.end,s);B.p.y=mix(.11,plan.end.y,s)+(plan.shot?Math.sin(u*Math.PI)*(scene.frames[scene.k].over?2.4:.45):plan.save?Math.sin(u*Math.PI)*far*.035:far>28?4*u*(1-u)*far*.13:0)}
     else if(plan.shot){const w=t-plan.t1,k=1-Math.exp(-w*7),s=Math.sin(plan.dir),c=Math.cos(plan.dir);B.p.set(plan.end.x+s*1.35*k,Math.max(.11,.45-w*w*3.5),plan.end.z+c*1.35*k)}
     else if(!plan.to){B.owner=null;B.p.copy(plan.end)}
     else{if(B.owner!=plan.to){B.hands=plan.save}if(B.owner!=plan.to){B.owner=plan.to;hold(men[plan.to],0);B.err.copy(B.p).sub(B.want);B.rest=false}carry(dt)}

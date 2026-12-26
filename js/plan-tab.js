@@ -6,6 +6,7 @@ $('pb-s').innerHTML=opt(so,'counter');
 const box=(cls,...a)=>{const d=el('div',null,cls);d.append(...a);return d};
 function stopTest(){if(test)for(const w of test.workers)w.terminate();test=null;$('m-test').disabled=false}
 $('m-test').onclick=()=>{
+  if(!TIER.open('tool','test'))return upgrade(`The plan tester plays your plan 200 times and shows what happens. It opens with ${tierName(1)}.`);
   stopTest();const c=cfg(),plans=[c];if($('pb-on').checked)plans.push({...c,fa:$('pb-f').value,sa:$('pb-s').value});
   const out=$('plan-out'),bar=el('div',null,'time'),fill=el('i'),say=el('p'),lists=plans.map(()=>[]),jobs=[],all=TESTS*plans.length;
   for(let i=0;i<TESTS;i+=10)plans.forEach((c,plan)=>jobs.push({plan,c,from:i+1,n:Math.min(10,TESTS-i)}));

@@ -44,8 +44,8 @@ function testCard(t){
 const again=t=>{const o=document.querySelector(`[data-test="${t.id}"]`);if(o)o.replaceWith(testCard(t))};
 async function dropTest(x,m,t){await syncing;x=tests().find(o=>o.at==x.at&&o.k==x.k)||x;if(x.up&&AI.account&&OWN.user)try{await OWN.removeTest(OWN.player.id,x)}catch(e){m.textContent=say(e);return}ls.set(my('tests'),tests().filter(o=>o.at!=x.at||o.k!=x.k));again(t)}
 function renderProgress(){
-  const p=$('p-progress'),q=player(),W=WEEK.weeks(log,Date.now()),w=thisWeek(),solved=SITUATIONS.filter(s=>decided.some(d=>d.id==s.id&&d.q==2)).length,out=[el('h2','Your progress'),el('p','Only for you. Nobody is compared with anybody.','mute')];
-  const nums=el('div',null,'nums');for(const[n,t]of[[log.length,log.length==1?'training':'trainings'],[`${seen().filter(t=>LESSONS.some(l=>l.title==t)).length} of ${LESSONS.length}`,'lessons opened'],[`${solved} of ${SITUATIONS.length}`,'situations solved']]){const d=el('div');d.append(el('b',String(n)),el('span',t));nums.append(d)}out.push(nums);
+  const p=$('p-progress'),q=player(),W=WEEK.weeks(log,Date.now()),w=thisWeek(),open=TIER.situations(),solved=open.filter(s=>bests[s.id]?.q==2).length,out=[el('h2','Your progress'),el('p','Only for you. Nobody is compared with anybody.','mute')];
+  const nums=el('div',null,'nums');for(const[n,t]of[[log.length,log.length==1?'training':'trainings'],[`${seen().filter(t=>LESSONS.some(l=>l.title==t)).length} of ${LESSONS.length}`,'lessons opened'],[`${solved} of ${open.length}`,'situations solved']]){const d=el('div');d.append(el('b',String(n)),el('span',t));nums.append(d)}out.push(nums);
   const dots=el('div',null,'weeks'),most=Math.max(1,...W);dots.setAttribute('role','img');dots.setAttribute('aria-label','Trainings in the last 8 weeks: '+W.join(', '));W.forEach((n,i)=>{const c=el('span');for(let k=0;k<Math.min(n,7);k++)c.append(el('i'));c.append(el('small',i==7?'Now':String(n)));dots.append(c)});
   if(log.length)out.push(el('h3','Trainings in the last 8 weeks'),dots);
   const by=Object.keys(FOCUS).map(f=>[f,log.filter(l=>l.f==f).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
