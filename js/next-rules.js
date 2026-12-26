@@ -53,6 +53,16 @@ const NEXT={
     const a=list(NEXT.watch,o.strong),b=list(NEXT.use,o.weak);if(a.length)parts.push({h:'Watch out for',tips:a});if(b.length)parts.push({h:'Use this',tips:b});
     return{parts,mine:NEXT.mine(o,usual),theirs:NEXT.style(o.ball,o.lost),train:NEXT.train(o)};
   },
+  // Checks what the search about a team found. Everything here comes from the internet and from AI: only short plain text, only pages that the search
+  // really opened (sources), and a way of playing only when one of these facts shows it. Returns null when the answer cannot be read.
+  found(text,sources,now){
+    let o;try{o=JSON.parse(String(text).match(/```team\s*([\s\S]*?)```/)[1])}catch{return null}if(!o||typeof o!='object')return null;
+    const s=(v,n)=>typeof v=='string'?v.replace(/\s+/g,' ').trim().slice(0,n):'',at=u=>{try{const x=new URL(u);return/^https?:$/.test(x.protocol)?x.host.replace(/^www\./,'')+x.pathname.replace(/\/$/,'')+x.search:''}catch{return''}},pages=new Map((sources||[]).map(p=>[at(p.url),String(p.url)]));pages.delete('');
+    const facts=(Array.isArray(o.facts)?o.facts:[]).slice(0,8).map(f=>{const t=s(f?.t,260),url=pages.get(at(f?.url)),day=/^\d{4}-\d\d-\d\d$/.test(f?.date)?Date.parse(f.date):NaN,ok=day<=now+DAYMS*2;return t&&url?{t,url,site:new URL(url).host.replace(/^www\./,''),date:ok?f.date:'',old:!ok||now-day>60*DAYMS,sure:f.sure=='clear'?'clear':'likely'}:null});
+    const why=(v,list)=>Array.isArray(v)&&Object.hasOwn(list,v[0])&&v[0]!='unknown'&&facts[v[1]]?v[0]:'',two=(v,list)=>[...new Set((Array.isArray(v)?v:[]).map(x=>why(x,list)).filter(Boolean))].slice(0,2),forms=Object.fromEntries(FORMS[11].map(f=>[f,1]));
+    const r={team:s(o.team,60),league:s(o.league,80),note:s(o.note,260),facts:facts.filter(Boolean),them:why(o.form,forms),ball:why(o.ball,NEXT.ball),lost:why(o.lost,NEXT.lost),strong:two(o.strong,NEXT.strong),weak:two(o.weak,NEXT.weak),at:now};
+    r.ok=o.found===true&&r.facts.length>0;return r;
+  },
   // The skill for the last training before the match. Always one that has an exercise at this age.
   train(o){
     const l=[o.lost=='press'&&'passing',o.weak?.includes('slow')&&'shoot',(o.ball=='wing'||o.strong?.includes('dribble')||o.strong?.includes('fast'))&&'defend',o.lost=='back'&&'touch',o.ball=='short'&&'defend','brain','passing','dribble'].filter(Boolean),ok=TEAM.skills(o.age);return l.find(f=>ok.includes(f))||ok[0];

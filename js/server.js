@@ -69,6 +69,6 @@ const OWN=(()=>{
     notes:async()=>(await rest('notes?select=at,topic,text,sources&order=at')).map(n=>({...n,id:'n'+n.at})),
     saveNote:o=>rest('notes',{method:'POST',headers:{prefer:'return=minimal'},body:JSON.stringify({owner:key.id,at:o.at,topic:o.topic,text:o.text,sources:o.sources})}),
     removeNote:id=>rest('notes?at=eq.'+id.slice(1),{method:'DELETE'}),
-    ask:(messages,facts,o)=>stream({kind:'coach',messages,facts:facts.slice(0,7000)},o),study:topic=>stream({kind:'study',topic})
+    ask:(messages,facts,o)=>stream({kind:'coach',messages,facts:facts.slice(0,7000)},o),study:topic=>stream({kind:'study',topic}),findTeam:(q,o)=>stream({kind:'team',...q},o)
   };
 })();

@@ -32,6 +32,13 @@ const AI=(()=>{
       return sample(studyTask(topic,web),web?{webSearch:true}:{});
     },
 
+    // Looks for an adult opponent on the internet. q: {name,country,league}. Returns {text, sources}; NEXT.found checks it.
+    async findTeam(q,o){
+      if(own)return OWN.findTeam(q,o);
+      if(!(await sample.limits()).webSearch)throw{code:'no_search'};
+      return sample(teamTask(q,new Date().toISOString().slice(0,10),FORMS[11]),{webSearch:true,cache:false,...o});
+    },
+
     async saveNote(o){if(own&&OWN.user)try{await OWN.saveNote(o);return true}catch{return false}if(!db)return false;try{await db.doc('notes/n'+o.at).set(o);return true}catch{return false}},
     removeNote:id=>own?OWN.removeNote(id):db.doc('notes/'+id).delete(),
     async saveSession(l){if(own){await syncing;return syncAccount()}if(db&&me)try{await db.doc(`data/users/${me}/log-${l.at}`).set(l)}catch{}},

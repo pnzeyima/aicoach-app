@@ -1,10 +1,11 @@
 /* ---------- ACCOUNT: sign in, players, own data ---------- */
 // Test version of the privacy text. A lawyer must check it before the app is sold. Change TERMS after every change.
-const TERMS='test-2',PRIVACY=[
+const TERMS='test-3',PRIVACY=[
   'An account belongs to an adult. A child has no account: a parent or guardian adds the child as a player.',
   'We save your email address, and for each player a nickname, birth year, position, how each training went and the results of small tests. We also save the notes of the coach, and how many questions you asked and what they cost. We do not save your conversations.',
   'Do not write a child’s full name, address, school or health details to the coach.',
   'When you ask the coach, your question goes to the AI company Anthropic, together with the player’s age, position, plan, recent trainings, test results and the coach’s notes, but not the nickname or your email. Anthropic can keep questions for 30 days, or longer when needed for safety or by law.',
+  'When you search for an opponent, the name of the team, its country and its league go to Anthropic, which searches the internet. The app is only for adult teams there: do not search for children or for private people. What was found stays on your phone.',
   'Our data is stored by the company Supabase. We show no advertising and do not sell your data.',
   'You can download or delete everything at any time on this page.'];
 const SAY={offline:'No connection. Check your internet and try again.',sign_in:'Please sign in again.',invalid_credentials:'The email or the password is not correct.',user_already_exists:'This email already has an account. Choose “Sign in”.',email_exists:'This email already has an account. Choose “Sign in”.',weak_password:'Choose a stronger password: longer, with letters and numbers.',email_address_invalid:'This email address does not work. Check it.',validation_failed:'Check the email address and the password.',email_not_confirmed:'First open the link in the email we sent you.',signup_disabled:'New accounts are closed at the moment.',guardian_needed:'A parent or guardian must agree first.',too_young:'The app is for players from 4 years.',too_many:'That is the most we can save.',otp_expired:'This code is not correct, or it is too old. Check it, or ask for a new one.',email_address_not_authorized:'We cannot send emails to this address yet.',over_request_rate_limit:'Too many tries. Wait a few minutes.',over_email_send_rate_limit:'We just sent an email. Wait a few minutes, then try again.'};
@@ -45,7 +46,7 @@ function renderAccount(view){
     if(n&&!out.sure){out.sure=true;note.textContent=`${n==1?'1 training or test is':n+' trainings or tests are'} not saved on the server yet, because there is no connection. Tap “Sign out” again to lose ${n==1?'it':'them'}.`;return}
     await OWN.signOut();joining=false;await entered();
   });note.setAttribute('role','alert');
-  ls.set('joined',true);const old=OWN.open&&OWN.terms!=TERMS;if(!OWN.open||old)return head('One more step',old?el('p','The text about what we save has changed. New: the results of small tests. Please read it and agree.'):'',form('Continue',async()=>{await OWN.openAccount(TERMS);await entered()},...agree()),out);
+  ls.set('joined',true);const old=OWN.open&&OWN.terms!=TERMS;if(!OWN.open||old)return head('One more step',old?el('p','The text about what we save has changed. New: the internet search about an opponent. Please read it and agree.'):'',form('Continue',async()=>{await OWN.openAccount(TERMS);await entered()},...agree()),out);
   if(view=='add'||!OWN.players.length){
     const y=new Date().getFullYear(),nick=field('a-nick','Nickname, not the full name','text',{maxLength:20,autocomplete:'off'}),born=field('a-born','Birth year','number',{min:y-100,max:y-4,inputMode:'numeric'}),pos=el('label','Position'),s=$('t-pos').cloneNode(true),yes=tick('a-guard','I am the parent or guardian of this child, or have their permission, and I agree that this is saved');
     s.id='a-pos';s.value='Any';pos.append(s);yes.hidden=true;born.lastChild.oninput=()=>{const c=y-born.lastChild.value<=18;yes.hidden=!c;yes.firstChild.required=c};
