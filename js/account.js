@@ -1,10 +1,11 @@
 /* ---------- ACCOUNT: sign in, players, own data ---------- */
 // Test version of the privacy text. A lawyer must check it before the app is sold. Change TERMS after every change.
-const TERMS='test-4',PRIVACY=[
+const TERMS='test-5',PRIVACY=[
   'An account belongs to an adult. A child has no account: a parent or guardian adds the child as a player.',
-  'We save your email address, and for each player a nickname, birth year, position, how each training went, the results of small tests and the best result in each situation of Decide. We also save your plan, which plan you would like, the notes of the coach, and how many questions you asked and what they cost. We do not save your conversations.',
+  'We save your email address, and for each player a nickname, birth year, position, how each training went, the results of small tests and the best result in each situation of Decide. We also save your plan, which plan you would like, older study notes if you made them, and how many questions you asked and what they cost. We do not save your conversations.',
   'Do not write a child’s full name, address, school or health details to the coach.',
-  'When you ask the coach, your question goes to the AI company Anthropic, together with the player’s age, position, plan, recent trainings, test results and the coach’s notes, but not the nickname or your email. Anthropic can keep questions for 30 days, or longer when needed for safety or by law.',
+  'When you ask the coach, your question goes to the AI company Anthropic, together with the player’s age, position, plan, recent trainings, and test results, but not the nickname or your email. Anthropic can keep questions for 30 days, or longer when needed for safety or by law.',
+  'When the coach reads an answer aloud, the words of that answer can go to the voice company DeepInfra, without your name or email.',
   'When you search for an opponent, the name of the team, its country and its league go to Anthropic, which searches the internet. The app is only for adult teams there: do not search for children or for private people. What was found stays on your phone.',
   'Our data is stored by the company Supabase. We show no advertising and do not sell your data.',
   'You can download or delete everything at any time on this page.'];
@@ -46,7 +47,7 @@ function renderAccount(view){
     if(n&&!out.sure){out.sure=true;note.textContent=`${n==1?'1 training or test is':n+' trainings or tests are'} not saved on the server yet, because there is no connection. Tap “Sign out” again to lose ${n==1?'it':'them'}.`;return}
     await OWN.signOut();joining=false;await entered();
   });note.setAttribute('role','alert');
-  ls.set('joined',true);const old=OWN.open&&OWN.terms!=TERMS;if(!OWN.open||old)return head('One more step',old?el('p','The text about what we save has changed. New: your points in Decide are saved, and so is your plan. Please read it and agree.'):'',form('Continue',async()=>{await OWN.openAccount(TERMS);await entered()},...agree()),out);
+  ls.set('joined',true);const old=OWN.open&&OWN.terms!=TERMS;if(!OWN.open||old)return head('One more step',old?el('p','The text about what we save has changed. New: a voice company can make the sound when the coach reads an answer aloud, and the page with study notes is gone. Please read it and agree.'):'',form('Continue',async()=>{await OWN.openAccount(TERMS);await entered()},...agree()),out);
   if(view=='add'||!OWN.players.length){
     const y=new Date().getFullYear(),nick=field('a-nick','Nickname, not the full name','text',{maxLength:20,autocomplete:'off'}),born=field('a-born','Birth year','number',{min:y-100,max:y-4,inputMode:'numeric'}),pos=el('label','Position'),s=$('t-pos').cloneNode(true),yes=tick('a-guard','I am the parent or guardian of this child, or have their permission, and I agree that this is saved');
     s.id='a-pos';s.value='Any';pos.append(s);yes.hidden=true;born.lastChild.oninput=()=>{const c=y-born.lastChild.value<=18;yes.hidden=!c;yes.firstChild.required=c};
@@ -64,7 +65,7 @@ function renderAccount(view){
 }
 // After signing in or out, or choosing another player: everything on the screen belongs to that player.
 async function entered(){
-  usePlan();usePlayer(OWN.player);useDecide();renderLessons();if(tab=='home')renderHome();notes=OWN.user?[]:ls.get('notes',[]);renderNotes();newChat();renderAccount();if(!$('p-account').hidden)$('panes').scrollTop=0;const want=ls.get('want',null);if(want&&OWN.user&&OWN.open){ls.drop('want');try{await OWN.wishPlan(want);renderAccount()}catch{}}await syncing;await syncAccount();
+  usePlan();usePlayer(OWN.player);useDecide();renderLessons();if(tab=='home')renderHome();newChat();renderAccount();if(!$('p-account').hidden)$('panes').scrollTop=0;const want=ls.get('want',null);if(want&&OWN.user&&OWN.open){ls.drop('want');try{await OWN.wishPlan(want);renderAccount()}catch{}}await syncing;await syncAccount();
 }
 // Sends and gets what changed. Without internet the phone keeps everything until the next time.
 let syncing=null;const unsent=q=>ls.get('log-'+q.id,[]).filter(l=>!l.up).length+(OWN.terms==TERMS?ls.get('tests-'+q.id,[]).filter(l=>!l.up).length:0);
@@ -74,8 +75,7 @@ function syncAccount(){if(syncing)onceMore=true;return syncing??=(async()=>{
   try{const p=OWN.player;for(const q of OWN.players)if(q!=p&&ls.get('log-'+q.id,[]).some(l=>!l.up)){const l=await OWN.syncSessions(q.id,ls.get('log-'+q.id,[]));ls.set('log-'+q.id,l)}
     if(p){const got=await OWN.syncSessions(p.id,ls.get(my('log'),[]));if(whose!=p.id)return;const have=new Set(got.map(l=>l.at)),new2=log.filter(l=>!l.up&&!have.has(l.at));log=[...got,...new2].sort((a,b)=>a.at-b.at).slice(-300);ls.set(my('log'),log);plan()}
     if(OWN.terms==TERMS)for(const q of OWN.players){const mine=ls.get('tests-'+q.id,[]);if(q!=p&&!mine.some(l=>!l.up))continue;const got=await OWN.syncTests(q.id,mine),has=new Set(got.map(l=>l.at+l.k));ls.set('tests-'+q.id,[...got,...ls.get('tests-'+q.id,[]).filter(l=>!l.up&&!has.has(l.at+l.k))].sort((a,b)=>a.at-b.at).slice(-300))}
-    if(OWN.terms==TERMS&&p&&whose==p.id){const all=await OWN.syncBest(p.id,bests,POINTS.merge);if(whose==p.id){bests=POINTS.merge(bests,all);ls.set(my('best'),bests);if(tab=='decide'&&!D&&!pic&&decidePage=='home')decideHome()}}
-    const n=await OWN.notes();if(OWN.user){notes=n;renderNotes()}}catch(e){if(e.code=='sign_in')setTimeout(entered)}
+    if(OWN.terms==TERMS&&p&&whose==p.id){const all=await OWN.syncBest(p.id,bests,POINTS.merge);if(whose==p.id){bests=POINTS.merge(bests,all);ls.set(my('best'),bests);if(tab=='decide'&&!D&&!pic&&decidePage=='home')decideHome()}}}catch(e){if(e.code=='sign_in')setTimeout(entered)}
 })().finally(()=>{syncing=null;if(onceMore){onceMore=false;return syncAccount()}})}
 // When the app opens: first what the phone knows, then the news from the server.
 async function startAccount(){

@@ -74,9 +74,8 @@ const OWN=(()=>{
       if(news.length)await rest('bests?on_conflict=player,situation',{method:'POST',headers:{prefer:'return=minimal,resolution=merge-duplicates'},body:JSON.stringify(news.map(k=>({owner:key.id,player,situation:k,points:all[k].p,q:all[k].q,ms:all[k].ms??null,at:all[k].at})))});return all;
     },
     removeTest:(player,l)=>rest(`tests?player=eq.${player}&at=eq.${l.at}&kind=eq.${l.k}`,{method:'DELETE'}),
-    notes:async()=>(await rest('notes?select=at,topic,text,sources&order=at')).map(n=>({...n,id:'n'+n.at})),
-    saveNote:o=>rest('notes',{method:'POST',headers:{prefer:'return=minimal'},body:JSON.stringify({owner:key.id,at:o.at,topic:o.topic,text:o.text,sources:o.sources})}),
-    removeNote:id=>rest('notes?at=eq.'+id.slice(1),{method:'DELETE'}),
-    ask:(messages,facts,o)=>stream({kind:'coach',messages,facts:facts.slice(0,7000)},o),study:topic=>stream({kind:'study',topic}),findTeam:(q,o)=>stream({kind:'team',...q},o)
+    // An mp3 of these words.
+    async voice(text){return(await call('/functions/v1/coach',{method:'POST',body:JSON.stringify({kind:'speak',text})})).arrayBuffer()},
+    ask:(messages,facts,o)=>stream({kind:'coach',messages,facts:facts.slice(0,7000)},o),findTeam:(q,o)=>stream({kind:'team',...q},o)
   };
 })();

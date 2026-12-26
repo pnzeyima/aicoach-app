@@ -1,22 +1,27 @@
 /* ---------- THE COACH SPEAKS ----------
    Reads the words under the pitch. Everything that the app itself says is recorded in voice/ (an AI voice, see tools/make-voice.py) and is fetched when it is
-   needed; the phone keeps it (sw.js). New words, such as answers of the AI coach, are read by the voice of the phone, and so is everything when a recording cannot be fetched.
+   needed; the phone keeps it (sw.js). Answers of the AI coach are read by the same man: our server makes the sound (AI.voice). When neither can be fetched, the voice of the phone reads.
    Also shows the notes of js/talk.js in a match, and stops the match at a mistake to explain it. */
 const phoneVoice=typeof speechSynthesis=='object'&&typeof SpeechSynthesisUtterance=='function',canPlay=typeof AudioContext=='function',canSpeak=phoneVoice||canPlay;
 let voiceOn=canSpeak&&ls.get('voice',false),talking=null,voiceFirst='',mute=0; // talking: {kind,until,started,sounds}; mute: how often the phone did not answer
 let clipIds=null,loadIds=null,sound=null;const heard=new Map(); // the recordings that exist; the loudspeaker; sounds that are ready, by name
 const clipList=()=>loadIds??=fetch('voice/list.txt').then(r=>r.ok?r.text():'').then(t=>{clipIds??=new Set(t.trim().split('\n'))}).catch(()=>{loadIds=null});
 const clipsOf=t=>canPlay&&clipIds?CLIPS.cut(t,id=>clipIds.has(id)):null;
-function clip(id){
-  let p=heard.get(id);if(!p){p=fetch(`voice/${id}.mp3`).then(r=>{if(!r.ok)throw Error(id);return r.arrayBuffer()}).then(b=>sound.decodeAudioData(b)).then(b=>{ // mp3 adds a little silence at both ends
+const keepSound=(id,get)=>{ // get: fetches the mp3
+  let p=heard.get(id);if(!p){p=get().then(b=>sound.decodeAudioData(b)).then(b=>{ // mp3 adds a little silence at both ends
     const d=b.getChannelData(0);let a=0,z=d.length-1;while(a<z&&Math.abs(d[a])<.006)a++;while(z>a&&Math.abs(d[z])<.004)z--;return{b,a:a/b.sampleRate,l:(z-a)/b.sampleRate}});p.catch(()=>heard.delete(id));heard.set(id,p);if(heard.size>80)heard.delete(heard.keys().next().value)}
   return p;
-}
+};
+const clip=id=>keepSound(id,()=>fetch(`voice/${id}.mp3`).then(r=>{if(!r.ok)throw Error(id);return r.arrayBuffer()}));
+let noMan=0; // until when our server is not asked for the voice
+const english=t=>{const w=t.toLowerCase().match(/\p{L}+/gu)||[];return w.filter(x=>/^(the|a|an|and|to|of|you|your|is|are|in|it|on|with|for|when|if|this|that|then|do|he|she|they)$/.test(x)).length>w.length*.12}; // the man speaks only English
+const coachWords=(kind,t)=>english(t)&&AI.account&&AI.canAsk&&canPlay&&Date.now()>noMan&&(kind=='read'||mode=='lesson'&&!!scene?.s?.ai); // answers and drawings of the AI coach
+const manSays=t=>{const w=CLIPS.aloud(t).trim().slice(0,1500);return keepSound('ai '+w,()=>AI.voice(w).catch(e=>{noMan=Date.now()+(e.code=='offline'?2e4:6e5);throw e}))};
 const wake=()=>{sound??=new AudioContext();if(sound.state!='running')sound.resume().catch(()=>{})};
 // Fetches what is said next, so that it can start at once.
-function ahead(...l){if(voiceOn&&sound)for(const t of l)for(const c of t&&clipsOf(t)||[])clip(c.id).catch(()=>{})}
+function ahead(...l){if(voiceOn&&sound)for(const t of l)if(t){const c=clipsOf(t);if(c)for(const x of c)clip(x.id).catch(()=>{});else if(coachWords('pitch',t))manSays(t).catch(()=>{})}}
 function bestVoice(){
-  const own=(navigator.language||'').replace('_','-'),v=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)),score=v=>(v.localService?4:0)+(/natural|enhanced|premium/i.test(v.name)?3:0)+(v.lang.replace('_','-')==own?2:0)+(/en.GB/i.test(v.lang)?1:0)-(/compact|espeak|novelty/i.test(v.name)?5:0);
+  const own=(navigator.language||'').replace('_','-'),v=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)),score=v=>(v.localService?4:0)+(/natural|enhanced|premium/i.test(v.name)?3:0)+(v.lang.replace('_','-')==own?2:0)+(/en.GB/i.test(v.lang)?1:0)-(/compact|espeak|novelty/i.test(v.name)?5:0)+(/\b(male|daniel|arthur|george|ryan|guy|aaron|christopher|david|james)\b/i.test(v.name)?6:0); // a man when the phone tells us; Android does not
   return v.sort((a,b)=>score(b)-score(a))[0]||null;
 }
 const hush=()=>{const t=talking;if(!t)return;talking=null;clearTimeout(speak.wait);for(const s of t.sounds||[])try{s.stop()}catch{}if(phoneVoice)speechSynthesis.cancel()};
@@ -28,7 +33,8 @@ function speak(text,kind='pitch',always=false){
   if(!canSpeak||!voiceOn&&!always)return;hush();const me=talking={kind,started:false,until:performance.now()+9000};
   (async()=>{
     if(canPlay){wake();if(!clipIds)await Promise.race([clipList(),new Promise(r=>setTimeout(r,2500))]);if(talking!=me)return;
-      const l=clipsOf(text);if(l)try{const s=await Promise.race([Promise.all(l.map(c=>clip(c.id))),new Promise((_,no)=>setTimeout(()=>no(Error('slow')),4000))]);if(talking==me)play4(me,l,s);return}catch{}}
+      const l=clipsOf(text);if(l)try{const s=await Promise.race([Promise.all(l.map(c=>clip(c.id))),new Promise((_,no)=>setTimeout(()=>no(Error('slow')),4000))]);if(talking==me)play4(me,l,s);return}catch{}
+      else if(coachWords(kind,text)){me.until=performance.now()+16000;me.sounds=[];try{const s=await Promise.race([manSays(text),new Promise((_,no)=>setTimeout(()=>no(Error('slow')),14000))]);if(talking==me)play4(me,[{t:text}],[s]);return}catch{}if(talking==me)me.sounds=null}}
     if(talking==me)phone(me,text);
   })();
 }

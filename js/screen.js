@@ -25,11 +25,11 @@ $('speed').onclick=()=>{speed={1:2,2:4,4:.5,.5:1}[speed];$('speed').textContent=
 
 /* ---------- TABS ---------- */
 let tab='home',pic=false; // pic: something is playing on the pitch for the open tab
-const PART={learn:'learn',exercises:'learn',next:'match',half:'match',match:'match',team:'train',plans:'plans',decide:'learn',ask:'ask',study:'ask',train:'train',week:'train',progress:'train'},SUB={match:[['match','Practice'],['next','Next opponent'],['half','Half-time'],['day','Match day']],learn:[['learn','Lessons'],['exercises','Exercises'],['decide','Decide']],ask:[['ask','Ask'],['study','What it studied']],train:[['train','Today'],['week','My plan'],['progress','Progress'],['team','My team']]}; // parts of the menu that have more than one page
+const PART={learn:'learn',exercises:'learn',next:'match',half:'match',match:'match',team:'train',plans:'plans',decide:'learn',ask:'ask',train:'train',week:'train',progress:'train'},SUB={match:[['match','Practice'],['next','Next opponent'],['half','Half-time'],['day','Match day']],learn:[['learn','Lessons'],['exercises','Exercises'],['decide','Decide']],train:[['train','Today'],['week','My plan'],['progress','Progress'],['team','My team']]}; // parts of the menu that have more than one page
 // On a phone the pitch is only there when it shows something. Otherwise the fields get the whole screen, and the loop above rests.
 function layout(){
-  $('app').classList.toggle('form',tab=='home'||tab=='account'||tab=='plans'||tab=='study'||tab=='week'||tab=='progress'&&!pic||(tab=='match'?day.open||prep:!pic&&!(tab=='decide'&&D)));
-  $('p-sim').classList.toggle('prep',prep);$('m-back').hidden=!G||G.done;$('shut').hidden=tab=='decide'&&!!D;$('sub').hidden=!PART[tab]||innerWidth<900&&!$('app').classList.contains('form')&&tab!='study';if(!$('stage').offsetWidth)$('score').textContent='';
+  $('app').classList.toggle('form',tab=='home'||tab=='account'||tab=='plans'||tab=='week'||tab=='progress'&&!pic||(tab=='match'?day.open||prep:!pic&&!(tab=='decide'&&D)));
+  $('p-sim').classList.toggle('prep',prep);$('m-back').hidden=!G||G.done;$('shut').hidden=tab=='decide'&&!!D;$('sub').hidden=!PART[tab]||innerWidth<900&&!$('app').classList.contains('form');if(!$('stage').offsetWidth)$('score').textContent='';
 }
 $('shut').onclick=()=>{if(tab=='match')prepare();else{pic=false;layout()}};
 $('sub').onclick=e=>{const t=e.target.dataset.s;if(t=='day'||t=='match')openDay(t=='day');else if(t)show(t)};
