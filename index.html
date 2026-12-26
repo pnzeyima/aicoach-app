@@ -43,6 +43,7 @@
   <h2>Watch, then copy</h2><p class="mute">Yellow is your team and attacks to the right. Tap a lesson and step through it.</p>
   <div id="lessons"></div>
 </section>
+<section id="p-exercises" hidden></section>
 <section id="p-decide" hidden></section>
 <section id="p-match" hidden>
   <div class="row dsw"><button id="d-sim" aria-pressed="true">Practice match</button><button id="d-day" aria-pressed="false">Real match day</button></div>
@@ -86,11 +87,12 @@
     <label style="grid-column:1/-1">What you have<select id="t-eq"><option value="all">Players, balls, cones</option><option value="wall">One ball and a wall</option><option value="ball">Only one ball</option><option value="none">No equipment</option></select></label>
   </div>
   </details>
-  <div class="row acts"><button id="t-share">Share or print</button></div>
+  <div class="row acts"><button id="t-share">Share or print</button><button id="t-all">All exercises</button></div>
   <div id="plan"></div>
 </section>
 <section id="p-week" hidden></section>
 <section id="p-progress" hidden></section>
+<section id="p-team" hidden></section>
 <section id="p-study" hidden>
   <h2>What the coach has studied</h2>
   <p>The coach searches the web, writes a short note and uses its saved notes in later answers.</p>
@@ -110,6 +112,7 @@
 <script src="js/lessons.js"></script>
 <script src="js/exercises.js"></script>
 <script src="js/week-rules.js"></script>
+<script src="js/team-rules.js"></script>
 <script src="js/situations.js"></script>
 <script src="js/match.js"></script>
 <script src="js/plan-match.js"></script>
@@ -128,6 +131,7 @@
 <script src="js/plan-tab.js"></script>
 <script src="js/matchday-rules.js"></script>
 <script src="js/matchday.js"></script>
+<script src="js/team.js"></script>
 <script src="js/coach.js"></script>
 <script src="js/account.js"></script>
 <script src="js/share.js"></script>

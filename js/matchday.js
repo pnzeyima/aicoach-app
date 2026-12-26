@@ -3,9 +3,19 @@
    it belongs to the coach and not to a chosen player, so it is not kept under my(...). */
 const DAYMIN={5:15,7:20,9:30,11:35},PARTS={1:['The match'],2:['1st half','2nd half'],3:['Part 1','Part 2','Part 3'],4:['1st quarter','2nd quarter','3rd quarter','4th quarter']};
 let team=ls.get('team',null),day={open:false,pick:null,remove:false,draft:null,undo:[],told:'',lock:null,beat:[]};
-if(!team||!Array.isArray(team.players)||!team.set||!FORMS[team.set.size])team={n:0,players:[],away:[],set:{size:7,f:'2-3-1',parts:2,min:20,when:'auto',goal:[]},last:{},live:null}; // players: [{id,name}]
+if(!team||!Array.isArray(team.players)||!team.set||!FORMS[team.set.size])team={n:0,players:[],away:[],set:{size:7,f:'2-3-1',parts:2,min:20,when:'auto',goal:[]},last:{},live:null}; // players: [{id,name}], and for My team also pos and work: skills of FOCUS
 const keepTeam=()=>ls.set('team',team),nameOf=id=>team.players.find(p=>p.id==id)?.name||'?',names=l=>l.map(nameOf).join(', '),mins=ms=>Math.round(ms/DAY.MIN),mmss=ms=>{const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const partName=(m,p)=>PARTS[m.parts][p],minuteOf=(m,c)=>mins(c.part*m.len+c.at)+'′';
+// The field for new names, and the names to tap for who is here: also on the page My team.
+function addPlayers(id,after){
+  const note=el('p',null,'bad'),inp=el('input');note.setAttribute('role','status');inp.id=id;inp.maxLength=200;inp.placeholder='Nickname or number';inp.autocomplete='off';inp.setAttribute('aria-label','Nickname or number of a player');
+  const f=el('form',null,'row add'),add=el('button','Add');f.append(inp,add);
+  f.onsubmit=e=>{e.preventDefault();let twice='';for(const t of inp.value.split(/[,;\n]/)){const n=t.trim().replace(/\s+/g,' ').slice(0,16);if(!n)continue;if(team.players.length>=30){twice='30 players is the most.';break}if(team.players.some(p=>p.name.toLowerCase()==n.toLowerCase())){twice=`${n} is already in the list.`;continue}team.players.push({id:'p'+ ++team.n,name:n})}after();$(id).focus();$(id).form.nextSibling.textContent=twice};return[f,note];
+}
+function dropPlayer(p){team.players=team.players.filter(x=>x!=p);team.away=team.away.filter(x=>x!=p.id);delete team.last[p.id]}
+function hereChips(after,drop){const h=hereNow();return box('row chipsd',...team.players.map(p=>{const on=h.includes(p.id);return presses(btn((drop?'× ':on?'✓ ':'')+p.name,()=>{if(drop){dropPlayer(p);if(!team.players.length)day.remove=false}else team.away=on?[...team.away,p.id]:team.away.filter(x=>x!=p.id);after()},on?'':'off'),on&&!drop)}))}
+const onlyHere='Use nicknames or shirt numbers. This list stays on this phone. It is not sent to us or to the AI.';
+const dropTeam=after=>sure('Delete my team from this phone','Tap again to delete',()=>{ls.drop('team');team={n:0,players:[],away:[],last:{},live:null,set:{...team.set,goal:[]}};day.draft=null;day.remove=false;after()});
 const pickList=(label,id,o,v,fn)=>{const l=el('label',label),s=el('select');s.id=id;for(const[k,n]of o){const e=el('option',n);e.value=k;s.append(e)}s.value=v;s.onchange=()=>fn(s.value);l.append(s);return l};
 // A button that must be tapped twice, for what cannot be taken back.
 const sure=(text,again,fn)=>{const b=btn(text,()=>{if(b.dataset.sure)return fn();b.dataset.sure=1;b.textContent=again;setTimeout(()=>{delete b.dataset.sure;b.textContent=text},4000)});return b};
@@ -39,13 +49,9 @@ function goals(){const h=hereNow(),g=team.set.goal,first=h.includes(g[0])?g[0]:h
 function newDraft(){const s=team.set,h=hereNow();day.pick=null;day.draft=h.length>=Math.ceil(s.size*.6)?DAY.make({size:s.size,f:s.f,parts:s.parts,len:s.min*DAY.MIN,goal:goals(),players:h,last:team.last,breaks:s.when=='breaks'}):null}
 function changed(){keepTeam();newDraft();renderDay()}
 function setup(){
-  const s=team.set,h=hereNow();if(!day.draft)newDraft();const m=day.draft,set=(k,v)=>{s[k]=v;changed()},note=el('p',null,'bad');note.setAttribute('role','status');
-  const inp=el('input');inp.id='d-name';inp.maxLength=200;inp.placeholder='Nickname or number';inp.autocomplete='off';inp.setAttribute('aria-label','Nickname or number of a player');
-  const f=el('form',null,'row add'),add=el('button','Add');f.append(inp,add);
-  f.onsubmit=e=>{e.preventDefault();let twice='';for(const t of inp.value.split(/[,;\n]/)){const n=t.trim().replace(/\s+/g,' ').slice(0,16);if(!n)continue;if(team.players.length>=30){twice='30 players is the most.';break}if(team.players.some(p=>p.name.toLowerCase()==n.toLowerCase())){twice=`${n} is already in the list.`;continue}team.players.push({id:'p'+ ++team.n,name:n})}changed();$('d-name').focus();$('p-day').querySelector('.bad').textContent=twice};
-  const chips=box('row chipsd',...team.players.map(p=>{const on=h.includes(p.id);return presses(btn((day.remove?'× ':on?'✓ ':'')+p.name,()=>{if(day.remove){team.players=team.players.filter(x=>x!=p);team.away=team.away.filter(x=>x!=p.id);delete team.last[p.id];if(!team.players.length)day.remove=false}else team.away=on?[...team.away,p.id]:team.away.filter(x=>x!=p.id);changed()},on?'':'off'),on&&!day.remove)}));
-  const who=box('box',el('h3','Your players'),f,note);if(team.players.length)who.append(chips,el('p',day.remove?'Tap a player to remove them from the list.':`${h.length} here today. Tap a player who is not here.`,'mute'),presses(btn(day.remove?'Finished removing':'Remove players',()=>{day.remove=!day.remove;renderDay()}),day.remove));else who.append(el('p','Add everyone in your team. You can type several names with commas between them.','mute'));
-  who.append(el('p','Use nicknames or shirt numbers. This list stays on this phone. It is not sent to us or to the AI.','mute'));
+  const s=team.set,h=hereNow();if(!day.draft)newDraft();const m=day.draft,set=(k,v)=>{s[k]=v;changed()};
+  const who=box('box',el('h3','Your players'),...addPlayers('d-name',changed));if(team.players.length)who.append(hereChips(changed,day.remove),el('p',day.remove?'Tap a player to remove them from the list.':`${h.length} here today. Tap a player who is not here.`,'mute'),presses(btn(day.remove?'Finished removing':'Remove players',()=>{day.remove=!day.remove;renderDay()}),day.remove));else who.append(el('p','Add everyone in your team. You can type several names with commas between them.','mute'));
+  who.append(el('p',onlyHere,'mute'));if(team.players.length)who.append(btn('Positions and team training',()=>show('team')));
   const G=goals(),g=box('grid',
     pickList('Players','d-size',[[5,'5 v 5'],[7,'7 v 7'],[9,'9 v 9'],[11,'11 v 11']],s.size,v=>{s.size=+v;s.f=FORMS[v][0];s.min=DAYMIN[v];changed()}),
     pickList('Formation','d-f',FORMS[s.size].map(x=>[x,x]),s.f,v=>set('f',v)),
@@ -65,7 +71,7 @@ function setup(){
   if(F.list.length)plan.append(planList(m,F.list));
   out.push(plan,box('box',el('h3','Who starts'),el('p',day.pick==null?(Object.keys(team.last).length?'Who played less last time starts. ':'')+'Tap two players to swap them.':'Now tap the player to swap with.','mute'),dayPitch(m,id=>mins(F.ms[id]||0)+' min')),
     btn('Start the match',()=>{team.live=day.draft;day.draft=null;day.undo=[];DAY.start(team.live,Date.now());keepTeam();renderDay();$('panes').scrollTop=0},'go wide'),el('p','Check the rules of your league: how long you play, and if a player who went off may come on again. This plan needs that.','mute'),
-    btn('Share or print this plan',()=>shareDay(m),'wide'),sure('Delete my team from this phone','Tap again to delete',()=>{ls.drop('team');team={...team,n:0,players:[],away:[],last:{},live:null,set:{...team.set,goal:[]}};day.draft=null;day.remove=false;renderDay()}));
+    btn('Share or print this plan',()=>shareDay(m),'wide'),dropTeam(renderDay));
   return out;
 }
 const says=(m,c)=>[c.goal&&`In goal: ${nameOf(c.goal)}`,c.off.length&&`Off: ${names(c.off)}`,c.on.length&&`On: ${names(c.on)}`].filter(Boolean).join('. ')+'.';
