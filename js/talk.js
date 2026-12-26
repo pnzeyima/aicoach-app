@@ -2,8 +2,9 @@
    Looks at the match after every step and writes notes: what happened, why, and what to do better. It never touches the match and never throws
    the match's dice, so no result can change. It says a reason only when the places of the players show it; otherwise it stays silent.
    A note: {at: match clock when it happened, from: clock of the decision, say, why, stop: worth stopping the match for,
-   look: {who, to, free, foe} names of players to point at, snap: where everybody was at the decision}. Tested by tests/talk.test.js. */
-const pid=p=>(p.t?'B':'A')+p.n,nam=p=>p.i?`number ${p.n}`:'the goalkeeper',Nam=p=>p.i?`Number ${p.n}`:'The goalkeeper';
+   look: {who, to, free, foe} names of players to point at, snap: where everybody was at the decision}. Tested by tests/talk.test.js.
+   Every sentence is also recorded (voice/): after a change here run the steps in tools/make-voice.py. */
+const pid=p=>(p.t?'B':'A')+p.n,nam=p=>p.i?`number ${p.n}`:'the goalkeeper',side=p=>p.i?`${tn(p.t)} number ${p.n}`:`the ${tn(p.t)} goalkeeper`,Side=p=>p.i?side(p):'T'+side(p).slice(1),Nam=p=>p.i?`Number ${p.n}`:'The goalkeeper';
 const TALK={
   gap:13,soon:6,quiet:30,rare:{good:80,win:60,body:45}, // match seconds between two notes, after a note when the next one can stop the match, between two stops, and between two notes of the same kind
   // Name for the report, then what to do better: said in turn.
@@ -44,24 +45,24 @@ const TALK={
   tip(k){const w=G.eye,t=TALK.WHY[k][1];w.tip[k]=(w.tip[k]??-1)+1;return t[w.tip[k]%t.length]},
   // p has lost the ball to an opponent.
   lost(k,r,q){
-    const w=G.eye,p=r.p,team=tn(p.t),win=tn(1-p.t);if(k)w.count[p.t][k]=(w.count[p.t][k]||0)+1;w.loss={t:p.t,at:G.clock};
+    const w=G.eye,p=r.p;if(k)w.count[p.t][k]=(w.count[p.t][k]||0)+1;w.loss={t:p.t,at:G.clock};
     const deep=!q.i?0:dirX(q.t,q.x)/G.L;
     if(p.t)return deep>.62?TALK.note({say:`Yellow number ${q.n} wins the ball near the other goal. Good. Go forward at once, before Blue is back in place.`,good:1,kind:'win'}):undefined; // the user is yellow: Blue's mistakes are only news when they help
     if(!k||!p.i&&k!='way'&&k!='high'&&k!='long')return;
-    const free=r.free,also=free?` ${Nam(free)} is free${r.d&&hyp(free.x-p.x,free.y-p.y)<r.d-3?' and nearer':''}.`:'',who=p.i?`Yellow number ${p.n}`:'The Yellow goalkeeper',n={way:`${who} passes to ${nam(r.to||q)}, but ${win} ${nam(r.block||q)} is close to the way of the ball.`,high:`${who} plays a high ball to ${nam(r.to||q)}. It is slow, and ${win} ${nam(q)} has time to get there.`,
-      long:`${who} tries a pass of ${Math.round(r.d||0)} metres. ${win} ${nam(q)} has time to get there.`,aim:`${who} does not hit the pass to ${nam(r.to||q)} well. It goes ${Math.round(r.off)} metres beside.`,press:`${who} passes when ${win} ${nam(r.foe||q)} is already very close.`,
-      late:`${who} keeps the ball for ${Math.round(r.hold)} seconds, and ${win} ${nam(q)} takes it.`,crowd:`${who} runs into ${r.many} opponents and loses the ball.`,body:`${win} ${nam(q)} takes the ball from ${who}.`}[k];
+    const free=r.free,also=free?` ${Nam(free)} is free${r.d&&hyp(free.x-p.x,free.y-p.y)<r.d-3?' and closer':''}.`:'',who=Side(p),n={way:`${who} passes to ${nam(r.to||q)}, but ${side(r.block||q)} is close to the way of the ball.`,high:`${who} plays a high ball to ${nam(r.to||q)}. It is slow, and ${side(q)} has time to get there.`,
+      long:`${who} tries a long pass: ${Math.round(r.d||0)} metres. ${Side(q)} has time to get there.`,aim:`${who} does not hit the pass to ${nam(r.to||q)} well. It misses by ${Math.round(r.off)} metres.`,press:`${who} passes when ${side(r.foe||q)} is already very close.`,
+      late:`${who} keeps the ball for ${Math.round(r.hold)} seconds, and ${side(q)} takes it.`,crowd:`${who} runs into ${r.many} opponents and loses the ball.`,body:`${Side(q)} takes the ball from ${side(p)}.`}[k];
     TALK.note({say:n+also,tip:k,why:k,stop:k!='body'&&(!!free||k=='way'||k=='crowd'),from:r.at,snap:r.snap,look:{who:pid(p),to:r.to&&pid(r.to),free:free&&pid(free),foe:pid(k=='way'&&r.block||q)}});
   },
   shot(r,end){
     const w=G.eye,p=r.p,m=Math.round(r.d),free=r.free,far=r.d>Math.min(22,G.L*.36),what=end=='saved'?'The goalkeeper saves it.':end=='over'?'It goes over the bar.':'It goes wide.',look={who:pid(p),free:free&&pid(free)};
-    if(p.t)return r.close>3&&r.foe?.i?TALK.note({say:`${tn(1)} number ${p.n} can shoot from ${m} metres. The nearest Yellow player is ${Math.round(r.close)} metres away. Go closer, and block the shot.`,why:'open',out:1}):undefined;
+    if(p.t)return r.close>3&&r.foe?.i?TALK.note({say:`${tn(1)} number ${p.n} can shoot, from ${m} metres. The nearest Yellow player is ${Math.round(r.close)} metres away. Go closer, and block the shot.`,why:'open',out:1}):undefined;
     const k=far?'far':r.side>1.3?'side':r.close<1.6?'hurry':'calm';if(end!='saved'||k!='calm')w.count[0].shot=(w.count[0].shot||0)+1;
-    TALK.note({say:`Yellow number ${p.n} shoots from ${m} metres. ${what} `+(free?`${Nam(free)} is free in a better place. Look up before you shoot.`:{far:'From so far away few shots go in. Play one more pass.',side:'From the side the goal is small. Pass back to the middle.',hurry:'An opponent was very close. Touch the ball away first, then shoot.',calm:end=='saved'?'A good chance. Next time low, into the corner.':'There was time. Look at the corner, then place the ball low.'}[k]),
+    TALK.note({say:`Yellow number ${p.n} shoots, from ${m} metres. ${what} `+(free?`${Nam(free)} is free in a better place. Look up before you shoot.`:{far:'From so far away few shots go in. Play one more pass.',side:'From the side the goal is small. Pass back to the middle.',hurry:'An opponent was very close. Touch the ball away first, then shoot.',calm:end=='saved'?'A good chance. Next time low, into the corner.':'There was time. Look at the corner, then place the ball low.'}[k]),
       why:'shot',stop:!!free,from:r.at,snap:r.snap,look,out:1});
   },
   goal(t,r){
-    const w=G.eye,b=G.b,own=!b.last||b.last.t!=t,m=r&&Math.round(r.d),since=w.loss&&w.loss.t!=t?G.clock-w.loss.at:99,row=w.was[t],head=own?`An own goal. One for ${tn(t)}.`:`Goal for ${tn(t)}! Number ${b.last.n} scores${r?m<2?' from very near':` from ${m} metres`:''}.`;
+    const w=G.eye,b=G.b,own=!b.last||b.last.t!=t,m=r&&Math.round(r.d),since=w.loss&&w.loss.t!=t?G.clock-w.loss.at:99,row=w.was[t],head=own?`An own goal. One for ${tn(t)}.`:`Goal for ${tn(t)}! Number ${b.last.n} scores${r?m<2?', from very near':`, from ${m} metres`:''}.`;
     const back=since<10?` ${tn(1-t)} lost the ball only ${since<1.5?'a moment':Math.round(since)+' seconds'} before.`:'';
     TALK.note({big:1,goal:1,say:head+(own?'':t?back+(back?' After you lose the ball, run back at once.':r?.close>3?` The nearest Yellow player was ${Math.round(r.close)} metres away. Stay between the player and the goal, and go close.`:' Yellow, stop the pass before the shot.')
       :back?back+' Quick and direct: well done.':row>=4?` ${row} passes before it. Well done, everybody.`:r?.close>3?' There was space, and time to aim.':' Well done.')});

@@ -1,24 +1,47 @@
 /* ---------- THE COACH SPEAKS ----------
-   Reads the words under the pitch with the voice of the phone: free, nothing is sent by us, and it works for everything that is shown there.
+   Reads the words under the pitch. Everything that the app itself says is recorded in voice/ (an AI voice, see tools/make-voice.py) and is fetched when it is
+   needed; the phone keeps it (sw.js). New words, such as answers of the AI coach, are read by the voice of the phone, and so is everything when a recording cannot be fetched.
    Also shows the notes of js/talk.js in a match, and stops the match at a mistake to explain it. */
-const canSpeak=typeof speechSynthesis=='object'&&typeof SpeechSynthesisUtterance=='function';
-let voiceOn=canSpeak&&ls.get('voice',false),talking=null,voiceFirst='',mute=0; // talking: {kind,until,started}; mute: how often the phone did not answer
-// Words that a voice reads badly.
-const aloud=t=>String(t).replace(/\b\d(?:-\d){2,}\b/g,f=>f.replace(/-/g,' ')).replace(/(\d+)\s*v\s*(\d+)/g,'$1 against $2').replace(/(\d+)\s*[–-]\s*(\d+)/g,'$1 to $2').replace(/(\d)\s*m\b/g,'$1 metres').replace(/https?:\S+/g,'').replace(/[*#_`“”]/g,'').replace(/′/g,' minutes').replace(/\s+/g,' ').trim();
-// Short parts: some phones stop in the middle of a long text.
-const parts=t=>(aloud(t).match(/[^.!?:\n]+[.!?:]*|[.!?:]+/g)||[]).reduce((a,s)=>{if(a.length&&(a.at(-1)+s).length<150)a[a.length-1]+=s;else a.push(s.trim());return a},[]).filter(s=>/[\p{L}\p{N}]/u.test(s));
+const phoneVoice=typeof speechSynthesis=='object'&&typeof SpeechSynthesisUtterance=='function',canPlay=typeof AudioContext=='function',canSpeak=phoneVoice||canPlay;
+let voiceOn=canSpeak&&ls.get('voice',false),talking=null,voiceFirst='',mute=0; // talking: {kind,until,started,sounds}; mute: how often the phone did not answer
+let clipIds=null,loadIds=null,sound=null;const heard=new Map(); // the recordings that exist; the loudspeaker; sounds that are ready, by name
+const clipList=()=>loadIds??=fetch('voice/list.txt').then(r=>r.ok?r.text():'').then(t=>{clipIds??=new Set(t.trim().split('\n'))}).catch(()=>{loadIds=null});
+const clipsOf=t=>canPlay&&clipIds?CLIPS.cut(t,id=>clipIds.has(id)):null;
+function clip(id){
+  let p=heard.get(id);if(!p){p=fetch(`voice/${id}.mp3`).then(r=>{if(!r.ok)throw Error(id);return r.arrayBuffer()}).then(b=>sound.decodeAudioData(b)).then(b=>{ // mp3 adds a little silence at both ends
+    const d=b.getChannelData(0);let a=0,z=d.length-1;while(a<z&&Math.abs(d[a])<.006)a++;while(z>a&&Math.abs(d[z])<.004)z--;return{b,a:a/b.sampleRate,l:(z-a)/b.sampleRate}});p.catch(()=>heard.delete(id));heard.set(id,p);if(heard.size>80)heard.delete(heard.keys().next().value)}
+  return p;
+}
+const wake=()=>{sound??=new AudioContext();if(sound.state!='running')sound.resume().catch(()=>{})};
+// Fetches what is said next, so that it can start at once.
+function ahead(...l){if(voiceOn&&sound)for(const t of l)for(const c of t&&clipsOf(t)||[])clip(c.id).catch(()=>{})}
 function bestVoice(){
   const own=(navigator.language||'').replace('_','-'),v=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang)),score=v=>(v.localService?4:0)+(/natural|enhanced|premium/i.test(v.name)?3:0)+(v.lang.replace('_','-')==own?2:0)+(/en.GB/i.test(v.lang)?1:0)-(/compact|espeak|novelty/i.test(v.name)?5:0);
   return v.sort((a,b)=>score(b)-score(a))[0]||null;
 }
-const hush=()=>{if(!talking)return;talking=null;clearTimeout(speak.wait);speechSynthesis.cancel()};
+const hush=()=>{const t=talking;if(!t)return;talking=null;clearTimeout(speak.wait);for(const s of t.sounds||[])try{s.stop()}catch{}if(phoneVoice)speechSynthesis.cancel()};
 // Is the voice busy with this kind of text? Never waits for ever: some phones do not tell when they have finished.
-const saying=kind=>{if(talking&&performance.now()>talking.until){if(!talking.started&&!document.hidden)noVoice();hush()}return!!talking&&(!kind||talking.kind==kind)};
-function noVoice(){if(++mute<2)return;note4('The voice of this phone does not answer. Open the settings of the phone and search for “text-to-speech”.');voiceOn=false;ls.set('voice',false);ear()}
+const saying=kind=>{if(talking&&performance.now()>talking.until){if(!talking.started&&!talking.sounds&&!document.hidden)noVoice();hush()}return!!talking&&(!kind||talking.kind==kind)};
+function noVoice(){if(++mute<2)return;note4('The voice of this phone does not answer. Open the settings of the phone and search for “text-to-speech”.');if(!clipIds?.size){voiceOn=false;ls.set('voice',false);ear()}}
 // kind: pitch (words of the picture), ask, read (an answer of the coach). always: also when the voice is off.
 function speak(text,kind='pitch',always=false){
-  if(!canSpeak||!voiceOn&&!always)return;const list=parts(text);if(!list.length)return;hush();
-  const me=talking={kind,started:false,until:performance.now()+4500};
+  if(!canSpeak||!voiceOn&&!always)return;hush();const me=talking={kind,started:false,until:performance.now()+9000};
+  (async()=>{
+    if(canPlay){wake();if(!clipIds)await Promise.race([clipList(),new Promise(r=>setTimeout(r,2500))]);if(talking!=me)return;
+      const l=clipsOf(text);if(l)try{const s=await Promise.race([Promise.all(l.map(c=>clip(c.id))),new Promise((_,no)=>setTimeout(()=>no(Error('slow')),4000))]);if(talking==me)play4(me,l,s);return}catch{}}
+    if(talking==me)phone(me,text);
+  })();
+}
+// Plays the recordings one after the other, with the pauses of somebody who speaks.
+async function play4(me,list,s){
+  if(sound.state!='running')await Promise.race([sound.resume(),new Promise(r=>setTimeout(r,800))]);if(talking!=me)return;if(sound.state!='running'){talking=null;return} // the phone allows sound only after a tap
+  let at=sound.currentTime+.04;me.started=true;me.sounds=s.map((c,i)=>{const n=sound.createBufferSource();n.buffer=c.b;n.connect(sound.destination);n.start(at,c.a,c.l);at+=c.l+CLIPS.pause(list[i].t);return n});
+  me.until=performance.now()+(at-sound.currentTime)*1000+1500;me.sounds.at(-1).onended=()=>{if(talking==me)talking=null};
+}
+// Short parts: some phones stop in the middle of a long text.
+const parts=t=>(CLIPS.aloud(t).match(/[^.!?:\n]+[.!?:]*|[.!?:]+/g)||[]).reduce((a,s)=>{if(a.length&&(a.at(-1)+s).length<150)a[a.length-1]+=s;else a.push(s.trim());return a},[]).filter(s=>/[\p{L}\p{N}]/u.test(s));
+function phone(me,text){
+  const list=phoneVoice?parts(text):[];if(!list.length){talking=null;return}me.until=performance.now()+4500;
   speak.wait=setTimeout(()=>{if(talking!=me)return;const v=bestVoice();speak.keep=list.map((s,i)=>{ // kept, or Chrome forgets them before they are finished
     const u=new SpeechSynthesisUtterance(s);if(v)u.voice=v;u.lang=v?.lang||'en-GB';u.rate=.96;
     u.onstart=()=>{if(talking!=me)return;me.started=true;mute=0;me.until=performance.now()+3000+list.slice(i).join(' ').length*110};
@@ -27,8 +50,9 @@ function speak(text,kind='pitch',always=false){
 }
 const note4=t=>{$('note4').textContent=t;$('note4').hidden=false;clearTimeout(note4.t);note4.t=setTimeout(()=>$('note4').hidden=true,9000)};
 function ear(){const b=$('ear');b.hidden=!canSpeak;b.setAttribute('aria-pressed',voiceOn);b.setAttribute('aria-label',voiceOn?'Switch the voice off':'Listen: the coach reads the words aloud')}
-$('ear').onclick=()=>{voiceOn=!voiceOn;ls.set('voice',voiceOn);ear();$('note4').hidden=true;if(!voiceOn)return hush();N.s=null;if(mode=='match'){if(halt)speak(halt.n.say);else speak('I watch the match with you.','ask')}else if(!playing)speak(scene?.frames[scene.k].say||'','ask')};
-if(canSpeak)speechSynthesis.getVoices();ear();
+$('ear').onclick=()=>{voiceOn=!voiceOn;ls.set('voice',voiceOn);ear();$('note4').hidden=true;if(!voiceOn)return hush();if(canPlay)wake();if(!ls.get('aiVoice',false)){ls.set('aiVoice',true);note4('This voice is made by AI.')}N.s=null;if(mode=='match'){if(halt)speak(halt.n.say);else speak('I watch the match with you.','ask')}else if(!playing)speak(scene?.frames[scene.k].say||'','ask')};
+if(phoneVoice)speechSynthesis.getVoices();ear();
+addEventListener('pointerdown',()=>{if(voiceOn&&canPlay&&sound?.state!='running'){wake();if(!clipIds)clipList()}},{capture:true}); // sound is allowed only after a tap
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(saying('pitch'))N.cut=true;hush()}});addEventListener('pagehide',()=>hush());
 
 /* ----- lessons, exercises, Decide and pictures of the coach ----- */
@@ -36,7 +60,7 @@ const N={s:null,k:0,t:0,cut:false};
 function narrate(){
   if(!voiceOn||mode!='lesson'||!scene)return;
   if(!playing){if(saying('pitch')){hush();N.cut=true}return} // paused: the same words again when it goes on
-  if(N.s!=scene||N.k!=scene.k||scene.t<N.t-.3||N.cut){const first=N.s==scene?'':voiceFirst;Object.assign(N,{s:scene,k:scene.k,cut:false});speak((first?first+' ':'')+scene.frames[scene.k].say);voiceFirst=''}
+  if(N.s!=scene||N.k!=scene.k||scene.t<N.t-.3||N.cut){const first=N.s==scene?'':voiceFirst;Object.assign(N,{s:scene,k:scene.k,cut:false});speak((first?first+' ':'')+scene.frames[scene.k].say);voiceFirst='';ahead(scene.frames[scene.k+1]?.say)}
   N.t=scene.t;
 }
 
@@ -55,7 +79,7 @@ function coachMatch(dt){
   if(halt){if(halt.in3!=in3){goOn();return false}if((halt.left-=dt)>0||saying('pitch'))return true;goOn();return false}
   if(!playing){if(G.done&&!T4.done){T4.done=true;said=null;learned();text()}else if(saying('pitch'))hush();return false}
   if(said&&(said.left-=dt)<=0&&!saying('pitch'))said=null;
-  const c=in3?V3.says()?.clock??-1:G.clock,list=G.notes||[];
+  const c=in3?V3.says()?.clock??-1:G.clock,list=G.notes||[];if(T4.n!=list.length){T4.n=list.length;ahead(list.at(-1)?.say)} // in 3D a note is known 3 seconds before it is said
   for(let i=T4.i;i<list.length;i++){
     const n=list[i],stop=n.stop&&!n.used&&speed<=1&&$('m-teach').checked;
     if(stop&&(in3?c>=n.from-.25&&c<Math.min(n.at,n.from+.5):c>=n.at&&c<n.at+3&&!G.done)){n.used=true;halt={n,left:readTime(n.say),in3};said=null;speak((in3?'Look. ':'Look again. ')+n.say);ui();text();return true} // 3D is a little behind the match, so it stops before the mistake; the drawing goes back to that moment
@@ -69,5 +93,5 @@ function learned(){
   const l=TALK.learn(),b=$('learned'),[a,z]=G.sc;b.replaceChildren(el('h3','What to learn from this match'));
   if(l.length){const u=el('ul');for(const q of l){const i=el('li');i.append(el('b',`${q.what}: ${q.n} times.`),' '+q.tip);u.append(i)}b.append(u)}else b.append(el('p','No mistake came again and again. Play a stronger team, or another plan.'));
   b.append(el('p','The players on the pitch are simulated. A qualified coach has not checked these tips yet.','mute'));b.hidden=false;if(tab=='match')$('panes').scrollTop=0;
-  speak(`Full time. Yellow ${a}, Blue ${z}. `+(l.length?`What to learn: ${l[0].what.toLowerCase()}, ${l[0].n} times. ${l[0].tip}`:''),'end');
+  speak(`Full time. Yellow ${a}, Blue ${z}. `+(l.length?`What to learn: ${l[0].what[0].toLowerCase()+l[0].what.slice(1)}, ${l[0].n} times. ${l[0].tip}`:''),'end');
 }

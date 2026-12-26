@@ -49,7 +49,7 @@ function nextSituation(){
 }
 // The pitch calls this when the run-up is over.
 function freeze(){
-  if(!D||scene.s!=D.s)return;speak('What do you do?','ask');
+  if(!D||scene.s!=D.s)return;speak('What do you do?','ask');for(const c of CHOICES)ahead(D.list[D.i][c].steps[0].say);
   D.phase='ask';D.ms=0;D.limit=ls.get('slow',false)?0:LEVELS[D.level].sec*1000;
   $('p-decide').querySelector('h3').textContent='What do you do?';document.querySelectorAll('.choice').forEach(b=>b.disabled=false);draw();text();
 }
