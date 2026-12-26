@@ -3,8 +3,8 @@
    What is locked here is locked on the phone only. The questions to the AI, which cost money, are counted by our server. */
 const PLANS=[
   {id:'kickoff',name:'Kick-off',price:'Free',for:'For starting to learn.',ask:5,find:0},
-  {id:'playmaker',name:'Playmaker',price:null,for:'For players who train every week, and coaches with a team.',ask:60,find:4},
-  {id:'captain',name:'Captain',price:null,for:'For players and coaches who want everything.',ask:150,find:10}];
+  {id:'playmaker',name:'Playmaker',price:'$5 a month',for:'For players who train every week, and coaches with a team.',ask:60,find:4},
+  {id:'captain',name:'Captain',price:'$12 a month',for:'For players and coaches who want everything.',ask:150,find:10}];
 const FREE={
   lessons:7, // the first ones
   exercises:['dribble','passing','touch','shoot','defend','speed','brain','d-turn','d-box','p-hit','p-wall','t-out','t-wall','s-gate','s-wall','f-shield','v-zig','b-gates','b-scan'], // half of them, with something for each skill, for a ball alone and for a wall

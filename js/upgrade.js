@@ -13,14 +13,14 @@ function renderPlans(){
   const p=$('p-plans'),say=el('p',null,'mute'),out=[el('h2',plansWhy?'Learn more with a plan':'The plans')];say.setAttribute('role','status');if(plansWhy)out.push(el('p',plansWhy));
   if(kid())out.push(box('box',el('p','Only an adult can choose a plan. Show this page to your parent, your guardian or your coach.')));
   PLANS.forEach((q,i)=>{
-    const on=i==TIER.now,d=box('box planbox'+(on?' on':''),el('h3',q.name));d.dataset.plan=q.id;if(on)d.append(el('span','✓ Your plan now','now'));d.append(el('p',q.for),el('p',q.price||'The price is not decided yet.','plan'));const u=el('ul');for(const w of TIER.words(i))u.append(el('li',w));d.append(u);
+    const on=i==TIER.now,d=box('box planbox'+(on?' on':''),el('h3',q.name));d.dataset.plan=q.id;if(on)d.append(el('span','✓ Your plan now','now'));d.append(el('p',q.for),el('p',q.price,'plan'));const u=el('ul');for(const w of TIER.words(i))u.append(el('li',w));d.append(u);
     if(i>TIER.now){const mine=OWN.user&&OWN.wish==q.id,b=btn(mine?`✓ You asked for ${q.name}`:`I want ${q.name}`,async()=>{
       if(!OWN.on||window.claude)return say.textContent='Plans need an account, and accounts do not work here.';if(!OWN.user||!OWN.open){ls.set('want',q.id);renderAccount();show('account');return}
       b.disabled=true;try{await OWN.wishPlan(q.id);renderPlans();$('p-plans').querySelector('[role=status]').textContent=`Saved: you want ${q.name}. Nothing was bought. You cannot pay in the app yet; the people who make SuperTrainaz see your wish.`}catch(e){say.textContent=NO[e?.code]||'That did not work. Check your connection and try again.';b.disabled=false}
     },'wide'+(i==TIER.now+1?' go':''));b.disabled=!!mine;d.append(b)}
     out.push(d);
   });
-  out.push(say,el('p','What you train and learn stays yours: nothing is deleted when a plan ends.','mute'));if(plansFrom&&!['plans','account'].includes(plansFrom))out.push(btn('Back',()=>show(plansFrom),'wide'));p.replaceChildren(...out);
+  out.push(say,el('p','Prices are in US dollars. You cannot pay in the app yet.','mute'),el('p','What you train and learn stays yours: nothing is deleted when a plan ends.','mute'));if(plansFrom&&!['plans','account'].includes(plansFrom))out.push(btn('Back',()=>show(plansFrom),'wide'));p.replaceChildren(...out);
 }
 // One line for the account page: the plan, and how many questions are left this month.
 function planLine(){
