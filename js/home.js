@@ -20,7 +20,7 @@ function renderHome(){
   card('match','Play a match','Pick a team and a plan.',()=>{day.open=false;show('match')});
   card('train','My training plan','A plan for your week, with exercises.',()=>show('week'));
   card('ask','Ask the coach','Get an answer on the pitch.',()=>show('ask'));
-  const more=el('div',null,'row coachrow');more.append(btn('My team',()=>show('team')),btn('Match day helper',()=>openDay(true)),btn('Test a match plan',()=>{prep=true;openDay(false)}));
+  const more=el('div',null,'row coachrow');more.append(btn('My team',()=>show('team')),btn('Next opponent',()=>show('next')),btn('Half-time help',()=>show('half')),btn('Match day helper',()=>openDay(true)),btn('Test a match plan',()=>{prep=true;openDay(false)}));
   $('p-home').replaceChildren(hero,cards,el('h3','For team coaches'),more);
 }
 /* The Back button of the phone goes one step back in the app, and leaves it only from Home. */

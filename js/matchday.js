@@ -22,9 +22,8 @@ const sure=(text,again,fn)=>{const b=btn(text,()=>{if(b.dataset.sure)return fn()
 const presses=(b,on)=>{b.setAttribute('aria-pressed',!!on);return b};
 
 function openDay(on){day.open=on;day.pick=null;show('match')}
-$('d-sim').onclick=()=>openDay(false);$('d-day').onclick=()=>openDay(true);
 function renderDay(){
-  presses($('d-sim'),!day.open);presses($('d-day'),day.open);$('p-sim').hidden=day.open;$('p-day').hidden=!day.open;$('d-day').textContent=team.live&&team.live.phase!='done'?'Real match (running)':'Real match day';
+  $('p-sim').hidden=day.open;$('p-day').hidden=!day.open;{const b=document.querySelector('#sub [data-s=day]');if(b)b.textContent=(team.live&&team.live.phase!='done'?'● ':'')+'Match day'}
   if(!day.open)return;const top=$('panes').scrollTop;day.beat=[];
   $('p-day').replaceChildren(...(!team.live?setup():team.live.phase=='done'?finished():running()));$('panes').scrollTop=top;beatDay();
 }
@@ -92,7 +91,7 @@ function running(){
   }else title.textContent=pause?'No change needed':`No more changes in this ${m.parts==2?'half':'part'}`;
   if(!pause&&F.list.length>1)next.append(planList(m,F.list.slice(mine?1:0)));
   const ctl=box('row');
-  if(pause)ctl.append(btn('Start the '+partName(m,m.part),doDay(m=>DAY.start(m,Date.now())),mine?'':'go'));
+  if(pause)ctl.append(btn('Start the '+partName(m,m.part),doDay(m=>DAY.start(m,Date.now())),mine?'':'go'),btn('Half-time help',()=>{hf.left=hf.why=null;show('half')}));
   else ctl.append(btn(m.from==null?'Start the clock':'Stop the clock',doDay(m=>m.from==null?DAY.resume(m,Date.now()):DAY.pause(m,Date.now()))),btn('End '+(m.parts==1?'match':partName(m,m.part)),doDay(endPart)));
   const u=btn('Undo',()=>{const o=day.undo.pop();if(o){team.live=JSON.parse(o);day.pick=null;keepTeam();renderDay()}});u.disabled=!day.undo.length;ctl.append(u);
   const p=day.pick,onP=typeof p=='string'&&(m.slot.includes(p)||m.bench.includes(p)),act1=box('dpick',el('p',p==null?'Tap two players to swap them. The minutes count by themselves.':onP?`${nameOf(p)}: tap another player to swap, or`:'Empty place: tap the player who comes on.','mute'));
