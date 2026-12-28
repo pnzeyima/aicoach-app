@@ -29,6 +29,7 @@ function renderHome(){
 /* The Back button of the phone goes one step back in the app, and leaves it only from Home. */
 function deeper(){if(!window.claude&&!history.state?.deep)try{history.pushState({deep:1},'')}catch{}}
 addEventListener('popstate',()=>{
+  if(W5.on){leaveWide();return deeper()}
   if($('sheet')?.open){$('sheet').close();return deeper()}
   if(tab=='home'||history.state?.deep)return;
   if(tab=='account'&&$('p-account').dataset.sub){stopReset();renderAccount();return deeper()}

@@ -134,3 +134,13 @@ nav button[aria-selected=true]{border-color:var(--sun)}
 #h-plan{align-items:center}#h-plan span{flex:1}#p-decide .item>span{display:block}
 #sub:empty{display:none}
 #sub{overflow-x:auto;scrollbar-width:none}#sub::-webkit-scrollbar{display:none}#sub button{flex:1 0 auto;white-space:nowrap;padding:6px 5px}
+/* a match on the whole screen (js/wide.js) */
+#score5{display:none}#ctl #wide{flex:none;width:44px;padding:0;display:grid;place-items:center}
+#stage.wide{position:fixed;inset:0;z-index:50;width:auto;height:auto;display:block;background:#000}
+#stage.wide #cv,#stage.wide #cv3{position:absolute;inset:0;width:100%;height:100%;max-height:none;aspect-ratio:auto}
+#stage.wide #score5{display:block;position:absolute;left:12px;top:10px;padding:5px 12px;border-radius:8px;background:#0b1f6bd9;font:700 20px/1.2 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;white-space:pre;pointer-events:none}
+#stage.wide #ctl{position:absolute;left:0;right:0;bottom:0;justify-content:center;padding:26px 12px 10px;background:linear-gradient(#0000,#000b);transition:opacity .25s}#stage.wide #ctl select{flex:0 1 130px}#stage.wide #ctl button,#stage.wide #ctl select{background-color:#0b1f6bd9}#stage.wide #ctl #play{background:var(--sun)}
+#stage.wide #say{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);width:max-content;max-width:min(86%,640px);padding:4px 6px 4px 4px;border-radius:12px;background:#0b1f6be6;transition:bottom .25s}#stage.wide #cap{min-height:0;padding:6px 10px;font-size:17px}
+#stage.wide #follow{position:absolute;right:12px;top:10px;padding:0;transition:opacity .25s}#stage.wide #follow span,#stage.wide #shut{display:none}
+#stage.wide #note3,#stage.wide #note4{position:absolute;left:50%;top:54px;transform:translateX(-50%);width:max-content;max-width:86%;padding:8px 14px;border-radius:10px;background:#0b1f6be6}
+#stage.wide.bare #ctl,#stage.wide.bare #follow{opacity:0;pointer-events:none}#stage.wide.bare #say{bottom:14px}#stage.wide.bare{cursor:none}#stage.wide.bare #ear{display:none}#stage.wide.quiet #say{display:none}
