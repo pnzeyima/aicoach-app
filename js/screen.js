@@ -29,7 +29,7 @@ const PART={learn:'learn',exercises:'learn',next:'match',half:'match',match:'mat
 // On a phone the pitch is only there when it shows something. Otherwise the fields get the whole screen, and the loop above rests.
 function layout(){
   $('app').classList.toggle('form',tab=='home'||tab=='account'||tab=='plans'||tab=='week'||tab=='progress'&&!pic||(tab=='match'?day.open||prep:!pic&&!(tab=='decide'&&D)));
-  $('p-sim').classList.toggle('prep',prep);$('m-back').hidden=!G||G.done;$('shut').hidden=tab=='decide'&&!!D;$('sub').hidden=!PART[tab]||innerWidth<900&&!$('app').classList.contains('form');if(!$('stage').offsetWidth)$('score').textContent='';
+  $('p-sim').classList.toggle('prep',prep);$('m-back').hidden=!G||G.done;$('shut').hidden=tab=='decide'&&!!D;$('sub').hidden=!PART[tab]||innerWidth<900&&!$('app').classList.contains('form');if(!$('stage').offsetWidth)$('score').textContent='';dressWide();
 }
 $('shut').onclick=()=>{if(tab=='match')prepare();else{pic=false;layout()}};
 $('sub').onclick=e=>{const t=e.target.dataset.s;if(t=='day'||t=='match')openDay(t=='day');else if(t)show(t)};
